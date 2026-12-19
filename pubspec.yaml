@@ -1,7 +1,7 @@
 name: fifteenpuzzle
 description: Game of Fifteen, a sliding tile puzzle for mobile, desktop and web.
 publish_to: none
-version: 2.2.2+39
+version: 3.0.0+40
 
 environment:
   sdk: ^3.14.0
