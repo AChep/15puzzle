@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:fifteenpuzzle/config/ui.dart';
+import 'package:fifteenpuzzle/billing/scope.dart';
+import 'package:fifteenpuzzle/widgets/donate/dialog.dart';
 import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/widgets/about/dialog.dart';
 import 'package:fifteenpuzzle/widgets/game/board.dart';
@@ -85,6 +87,18 @@ Widget createMoreBottomSheet(
             );
           },
         ),
+        if (BillingScope.maybeOf(context) case final billing?)
+          IconButton(
+            icon: const Icon(Icons.credit_card),
+            tooltip: 'Donations',
+            onPressed: () {
+              Navigator.of(context).pop();
+              showDialog<void>(
+                context: context,
+                builder: (_) => DonateDialog(controller: billing),
+              );
+            },
+          ),
         Expanded(
           child: Align(
             alignment: Alignment.centerRight,

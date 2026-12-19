@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fifteenpuzzle/config/ui.dart';
+import 'package:fifteenpuzzle/billing/scope.dart';
 import 'package:fifteenpuzzle/data/store.dart';
 import 'package:fifteenpuzzle/domain/session.dart';
 import 'package:fifteenpuzzle/play_games.dart';
@@ -9,7 +10,11 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(FifteenApp(store: PreferencesStore(), games: PlayGames.connect()));
+  runApp(
+    BillingScope(
+      child: FifteenApp(store: PreferencesStore(), games: PlayGames.connect()),
+    ),
+  );
 }
 
 class FifteenApp extends StatefulWidget {
