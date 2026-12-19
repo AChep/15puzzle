@@ -1,0 +1,14 @@
+{
+  "name": "Game of Fifteen",
+  "short_name": "Fifteen",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#1565c0",
+  "description": "Slide numbered tiles into order on three different board sizes.",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
