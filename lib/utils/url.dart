@@ -1,9 +1,14 @@
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-void launchUrl({required String url}) async {
-  if (await canLaunch(url)) {
-    await launch(url);
-  } else {
-    throw 'Could not launch $url';
+Future<void> openLink(BuildContext context, String url) async {
+  try {
+    if (await launchUrl(Uri.parse(url))) return;
+  } on Exception {
+    // No handler, or a browser denied the request.
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Could not open $url')));
   }
 }

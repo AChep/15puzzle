@@ -3,7 +3,6 @@ import 'package:fifteenpuzzle/play_games.dart';
 import 'package:fifteenpuzzle/widgets/game/material/page.dart';
 import 'package:fifteenpuzzle/widgets/game/material/victory.dart';
 import 'package:fifteenpuzzle/widgets/game/presenter/main.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 

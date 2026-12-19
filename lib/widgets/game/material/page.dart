@@ -30,114 +30,109 @@ class GameMaterialPage extends StatelessWidget {
     final screenSize = MediaQuery.of(context).size;
     final screenWidth =
         MediaQuery.of(context).orientation == Orientation.portrait
-            ? screenSize.width
-            : screenSize.height;
+        ? screenSize.width
+        : screenSize.height;
     final screenHeight =
         MediaQuery.of(context).orientation == Orientation.portrait
-            ? screenSize.height
-            : screenSize.width;
+        ? screenSize.height
+        : screenSize.width;
 
     final isTallScreen = screenHeight > 800 || screenHeight / screenWidth > 1.9;
     final isLargeScreen = screenWidth > 400;
 
     final fabWidget = _buildFab(context);
     final boardWidget = _buildBoard(context);
-    return OrientationBuilder(builder: (context, orientation) {
-      final statusWidget = Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          GameStopwatchWidget(
-            time: presenter.time,
-            fontSize: orientation == Orientation.landscape && !isLargeScreen
-                ? 56.0
-                : 72.0,
-          ),
-          GameStepsWidget(
-            steps: presenter.steps,
-          ),
-        ],
-      );
+    return OrientationBuilder(
+      builder: (context, orientation) {
+        final statusWidget = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            GameStopwatchWidget(
+              time: presenter.time,
+              fontSize: orientation == Orientation.landscape && !isLargeScreen
+                  ? 56.0
+                  : 72.0,
+            ),
+            GameStepsWidget(steps: presenter.steps),
+          ],
+        );
 
-      if (orientation == Orientation.portrait) {
-        //
-        // Portrait layout
-        //
-        return Scaffold(
-          body: SafeArea(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                isTallScreen
-                    ? Container(
-                        height: 56,
-                        child: Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              const AppIcon(size: 24.0),
-                              const SizedBox(width: 16.0),
-                              Text(
-                                'Game of Fifteen',
-                                style: Theme.of(context).textTheme.headline6,
-                              ),
-                            ],
+        if (orientation == Orientation.portrait) {
+          //
+          // Portrait layout
+          //
+          return Scaffold(
+            body: SafeArea(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  isTallScreen
+                      ? Container(
+                          height: 56,
+                          child: Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                const AppIcon(size: 24.0),
+                                const SizedBox(width: 16.0),
+                                Text(
+                                  'Game of Fifteen',
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      )
-                    : const SizedBox(height: 0),
-                const SizedBox(height: 32.0),
-                Center(
-                  child: statusWidget,
-                ),
-                const SizedBox(height: 16.0),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: boardWidget,
+                        )
+                      : const SizedBox(height: 0),
+                  const SizedBox(height: 32.0),
+                  Center(child: statusWidget),
+                  const SizedBox(height: 16.0),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: boardWidget,
+                    ),
                   ),
-                ),
-                isLargeScreen && isTallScreen
-                    ? const SizedBox(height: 116.0)
-                    : const SizedBox(height: 72.0),
-              ],
+                  isLargeScreen && isTallScreen
+                      ? const SizedBox(height: 116.0)
+                      : const SizedBox(height: 72.0),
+                ],
+              ),
             ),
-          ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerFloat,
-          floatingActionButton: fabWidget,
-        );
-      } else {
-        //
-        // Landscape layout
-        //
-        return Scaffold(
-          body: SafeArea(
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: boardWidget,
-                  flex: 3,
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      statusWidget,
-                      SizedBox(height: 48.0),
-                      fabWidget,
-                    ],
+            floatingActionButtonLocation:
+                FloatingActionButtonLocation.centerFloat,
+            floatingActionButton: fabWidget,
+          );
+        } else {
+          //
+          // Landscape layout
+          //
+          return Scaffold(
+            body: SafeArea(
+              child: Row(
+                children: <Widget>[
+                  Expanded(child: boardWidget, flex: 3),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        statusWidget,
+                        SizedBox(height: 48.0),
+                        fabWidget,
+                      ],
+                    ),
+                    flex: 2,
                   ),
-                  flex: 2,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      }
-    });
+          );
+        }
+      },
+    );
   }
 
-  Widget _buildBoard(final BuildContext context) {
+  Widget _buildBoard(BuildContext context) {
     final presenter = GamePresenterWidget.of(context);
     final config = ConfigUiContainer.of(context);
     final background = Theme.of(context).brightness == Brightness.dark
@@ -154,18 +149,15 @@ class GameMaterialPage extends StatelessWidget {
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final puzzleSize = min(
-              min(
-                constraints.maxWidth,
-                constraints.maxHeight,
-              ),
+              min(constraints.maxWidth, constraints.maxHeight),
               kMaxBoardSize - (kBoardMargin + kBoardPadding) * 2,
             );
 
-            return RawKeyboardListener(
+            return KeyboardListener(
               autofocus: true,
               focusNode: _boardFocus,
-              onKey: (event) {
-                if (!(event is RawKeyDownEvent)) {
+              onKeyEvent: (event) {
+                if (!(event is KeyDownEvent)) {
                   return;
                 }
 
@@ -213,7 +205,7 @@ class GameMaterialPage extends StatelessWidget {
     );
   }
 
-  Widget _buildFab(final BuildContext context) {
+  Widget _buildFab(BuildContext context) {
     final presenter = GamePresenterWidget.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -230,10 +222,7 @@ class GameMaterialPage extends StatelessWidget {
                 presenter.reset();
               },
               customBorder: CircleBorder(),
-              child: Icon(
-                Icons.refresh,
-                semanticLabel: "Reset",
-              ),
+              child: Icon(Icons.refresh, semanticLabel: "Reset"),
             ),
           ),
         ),
@@ -260,17 +249,17 @@ class GameMaterialPage extends StatelessWidget {
                   context: context,
                   isScrollControlled: true,
                   builder: (BuildContext context) {
-                    return createMoreBottomSheet(context, call: (size) {
-                      presenter.resize(size);
-                    });
+                    return createMoreBottomSheet(
+                      context,
+                      call: (size) {
+                        presenter.resize(size);
+                      },
+                    );
                   },
                 );
               },
               customBorder: CircleBorder(),
-              child: Icon(
-                Icons.more_vert,
-                semanticLabel: "Settings",
-              ),
+              child: Icon(Icons.more_vert, semanticLabel: "Settings"),
             ),
           ),
         ),

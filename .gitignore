@@ -62,3 +62,4 @@ key.properties
 android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 ios/Flutter/Generated.xcconfig
 ios/Runner/GeneratedPluginRegistrant.*
+ios/Flutter/ephemeral/

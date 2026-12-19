@@ -1,9 +1,7 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 
-import 'package:fifteenpuzzle/utils/platform.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 const _LEADERBOARD_3x3 = 'CgkI25T8-IoFEAIQBQ';
 const _LEADERBOARD_4x4 = 'CgkI25T8-IoFEAIQBg';
@@ -42,8 +40,9 @@ class PlayGamesContainer extends StatefulWidget {
 }
 
 class _PlayGamesContainerState extends State<PlayGamesContainer> {
-  static const playGames =
-      const MethodChannel('com.artemchep.flutter/google_play_games');
+  static const playGames = const MethodChannel(
+    'com.artemchep.flutter/google_play_games',
+  );
 
   bool? isSupported = false;
 
@@ -61,6 +60,7 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
         return false;
       }();
 
+      if (!mounted) return;
       setState(() {
         isSupported = result;
       });
@@ -68,42 +68,36 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
   }
 
   void submitScore({required String? key, required int time}) async {
-    if (_isSupportedInternal()) {
+    if (isSupported == true) {
       try {
-        await playGames.invokeMethod(
-          'submitScore',
-          <String, dynamic>{
-            'id': key,
-            'score': time,
-          },
-        );
+        await playGames.invokeMethod('submitScore', <String, dynamic>{
+          'id': key,
+          'score': time,
+        });
       } on PlatformException {}
     }
   }
 
   void showLeaderboard({required String? key}) async {
-    if (_isSupportedInternal()) {
+    if (isSupported == true) {
       try {
-        await playGames.invokeMethod(
-          "showLeaderboard",
-          <String, dynamic>{
-            'id': key,
-          },
-        );
+        await playGames.invokeMethod("showLeaderboard", <String, dynamic>{
+          'id': key,
+        });
       } on PlatformException {}
     }
   }
 
-  bool _isSupportedInternal() => platformCheck(() => Platform.isAndroid);
+  bool _isSupportedInternal() =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      appFlavor == 'playstore';
 
   // So the WidgetTree is actually
   // AppStateContainer --> InheritedStateContainer --> The rest of an app.
   @override
   Widget build(BuildContext context) {
-    return new _InheritedStateContainer(
-      data: this,
-      child: widget.child,
-    );
+    return new _InheritedStateContainer(data: this, child: widget.child);
   }
 }
 

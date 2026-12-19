@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract class Serializable {
@@ -135,10 +134,7 @@ class MapSerializeOutput extends SerializeOutput {
   @override
   void writeSerializable(Serializable? value) {
     write((key) {
-      final worker = MapSerializeOutput(
-        key: key + _DIVIDER,
-        map: map,
-      );
+      final worker = MapSerializeOutput(key: key + _DIVIDER, map: map);
 
       value!.serialize(worker);
     });
@@ -172,10 +168,7 @@ class MapSerializeInput extends SerializeInput {
   @override
   T readDeserializable<T>(DeserializableHelper<T> helper) {
     return read((key) {
-      final worker = MapSerializeInput(
-        key: key + _DIVIDER,
-        map: map,
-      );
+      final worker = MapSerializeInput(key: key + _DIVIDER, map: map);
 
       return helper.deserialize(worker);
     });

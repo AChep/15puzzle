@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:encrypt/encrypt.dart' as encrypt;
+import 'package:fifteenpuzzle/data/legacy.dart';
 import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/data/result.dart';
 import 'package:fifteenpuzzle/domain/game.dart';
@@ -32,14 +32,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     with WidgetsBindingObserver {
   static const TIME_STOPPED = 0;
 
-  static final _SALSA_KEY = encrypt.Key.fromUtf8('Ro9ndPUceXQQL8GS');
-  static final _SALSA_IV = encrypt.IV.fromUtf8('84bgee3v');
-
   static const _KEY_STATE = 'state';
-
-  /// Encrypter to protected saved states of the game and
-  /// make hacking a lil bit harder.
-  final _encrypter = encrypt.Encrypter(encrypt.Salsa20(_SALSA_KEY));
 
   final Game game = Game.instance;
 
@@ -66,10 +59,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      final encrypted =
-          encrypt.Encrypted.fromBase64(prefs.getString(_KEY_STATE) ?? '');
-      final plainText = _encrypter.decrypt(encrypted, iv: _SALSA_IV);
-
+      final plainText = decodeLegacyState(prefs.getString(_KEY_STATE) ?? '');
       jsonMap = json.decode(plainText);
     } catch (FormatException) {
       jsonMap = Map<String, dynamic>();
@@ -91,17 +81,17 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
     final now = DateTime.now().millisecondsSinceEpoch;
     if ( // validate time
-        time == null ||
-            time < 0 ||
-            time > now ||
-            elapsedTime == null ||
-            elapsedTime < 0 ||
-            time > 0 && elapsedTime > now - time ||
-            // validate steps
-            steps == null ||
-            steps < 0 ||
-            // validate board
-            board == null) {
+    time == null ||
+        time < 0 ||
+        time > now ||
+        elapsedTime == null ||
+        elapsedTime < 0 ||
+        time > 0 && elapsedTime > now - time ||
+        // validate steps
+        steps == null ||
+        steps < 0 ||
+        // validate board
+        board == null) {
       time = TIME_STOPPED;
       steps = 0;
       // Initialize empty board with a classic
@@ -135,8 +125,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     setState(() {
       time = now;
       steps = 0;
-      board =
-          game.shuffle(game.hardest(board!), amount: board!.size * board!.size);
+      board = game.shuffle(
+        game.hardest(board!),
+        amount: board!.size * board!.size,
+      );
     });
   }
 
@@ -159,7 +151,6 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   void tap({required Point<int> point}) {
     assert(board != null);
-    assert(point != null);
 
     setState(() {
       board = game.tap(board!, point: point);
@@ -200,8 +191,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
       var boardFuture;
       if (isPlaying()) {
-        boardFuture = game.shuffle(game.hardest(board!),
-            amount: board!.size * board!.size);
+        boardFuture = game.shuffle(
+          game.hardest(board!),
+          amount: board!.size * board!.size,
+        );
       } else {
         boardFuture = _createBoard(board!.size);
       }
@@ -247,17 +240,14 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     serializer.writeSerializable(board);
 
     final plainText = serializer.toJsonString();
-    final encryptedText = _encrypter.encrypt(plainText, iv: _SALSA_IV).base64;
+    final encryptedText = encodeLegacyState(plainText);
     prefs.setString(_KEY_STATE, encryptedText);
   }
 
   @override
   Widget build(BuildContext context) {
     if (board == null) return const SizedBox.shrink();
-    return new _InheritedStateContainer(
-      data: this,
-      child: widget.child,
-    );
+    return new _InheritedStateContainer(data: this, child: widget.child);
   }
 
   @override

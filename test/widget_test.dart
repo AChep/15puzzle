@@ -14,18 +14,20 @@ void main() {
   for (final fixture in fixtures) {
     final size = fixture['size'] as int;
     final timed = fixture['timed'] as bool;
-    testWidgets('restore v2 size $size timed=$timed and solve once',
-        (tester) async {
+    testWidgets('restore v2 size $size timed=$timed and solve once', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues(
-          Map<String, Object>.from(fixture['preferences']));
+        Map<String, Object>.from(fixture['preferences']),
+      );
       final results = <Result>[];
-      await tester.pumpWidget(GamePresenterWidget(
-        onSolve: results.add,
-        child: const SizedBox(),
-      ));
+      await tester.pumpWidget(
+        GamePresenterWidget(onSolve: results.add, child: const SizedBox()),
+      );
       await tester.pumpAndSettle();
-      final state = tester
-          .state<GamePresenterWidgetState>(find.byType(GamePresenterWidget));
+      final state = tester.state<GamePresenterWidgetState>(
+        find.byType(GamePresenterWidget),
+      );
       expect(state.board!.blank, Point(0, size - 1));
       expect(state.steps, timed ? 7 : 0);
       expect(state.time, timed ? 1650000000000 : 0);

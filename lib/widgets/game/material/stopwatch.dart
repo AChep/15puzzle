@@ -18,7 +18,7 @@ class GameStopwatchWidget extends StatefulWidget {
   GameStopwatchWidget({
     required this.time,
     required this.fontSize,
-    this.timeFormatter: formatElapsedTime,
+    this.timeFormatter = formatElapsedTime,
   });
 
   @override
@@ -38,10 +38,7 @@ class _GameStopwatchWidgetState extends State<GameStopwatchWidget>
       duration: const Duration(milliseconds: 200),
       vsync: this,
     );
-    animation = CurvedAnimation(
-      parent: controller,
-      curve: Curves.ease,
-    );
+    animation = CurvedAnimation(parent: controller, curve: Curves.ease);
 
     super.initState();
 
@@ -60,7 +57,7 @@ class _GameStopwatchWidgetState extends State<GameStopwatchWidget>
     }
   }
 
-  void _performSetIsPlaying(final bool isPlaying) {
+  void _performSetIsPlaying(bool isPlaying) {
     // Play scale animation when the state of the
     // game changes.
     if (isPlaying) {
@@ -86,8 +83,9 @@ class _GameStopwatchWidgetState extends State<GameStopwatchWidget>
         ? DateTime.now().millisecondsSinceEpoch - widget.time!
         : 0;
     final timeStr = widget.timeFormatter(time);
-    final timeStrAtStartOfMinute =
-        widget.timeFormatter(time - time % (1000 * 60));
+    final timeStrAtStartOfMinute = widget.timeFormatter(
+      time - time % (1000 * 60),
+    );
 
     return AnimatedBuilder(
       animation: animation,
@@ -108,10 +106,10 @@ class _GameStopwatchWidgetState extends State<GameStopwatchWidget>
               timeStrAtStartOfMinute,
               timeStr,
               maxLines: 1,
-              style: Theme.of(context).textTheme.headline5!.copyWith(
-                    fontSize: widget.fontSize,
-                    color: Theme.of(context).textTheme.headline6!.color,
-                  ),
+              style: Theme.of(context).textTheme.headlineSmall!.copyWith(
+                fontSize: widget.fontSize,
+                color: Theme.of(context).textTheme.titleLarge!.color,
+              ),
             ),
           ),
           const SizedBox(width: 16.0),

@@ -3,7 +3,7 @@ import 'package:fifteenpuzzle/links.dart';
 import 'package:fifteenpuzzle/play_games.dart';
 import 'package:fifteenpuzzle/widgets/game/format.dart';
 import 'package:flutter/material.dart';
-import 'package:share/share.dart';
+import 'package:share_plus/share_plus.dart';
 
 class GameVictoryDialog extends StatelessWidget {
   final Result result;
@@ -12,7 +12,7 @@ class GameVictoryDialog extends StatelessWidget {
 
   GameVictoryDialog({
     required this.result,
-    this.timeFormatter: formatElapsedTime,
+    this.timeFormatter = formatElapsedTime,
   });
 
   @override
@@ -22,9 +22,16 @@ class GameVictoryDialog extends StatelessWidget {
       new TextButton(
         child: new Text("Share"),
         onPressed: () {
-          Share.share("I have solved the Game of Fifteen's "
-              "${result.size}x${result.size} puzzle in $timeFormatted "
-              "with just ${result.steps} steps! Check it out: $URL_REPOSITORY");
+          final box = context.findRenderObject() as RenderBox;
+          SharePlus.instance.share(
+            ShareParams(
+              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+              text:
+                  "I have solved the Game of Fifteen's "
+                  "${result.size}x${result.size} puzzle in $timeFormatted "
+                  "with just ${result.steps} steps! Check it out: $URL_REPOSITORY",
+            ),
+          );
         },
       ),
       new TextButton(
@@ -54,14 +61,15 @@ class GameVictoryDialog extends StatelessWidget {
       title: Center(
         child: Text(
           "Congratulations!",
-          style: Theme.of(context).textTheme.headline5,
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Text(
-              "You've successfuly completed the ${result.size}x${result.size} puzzle"),
+            "You've successfuly completed the ${result.size}x${result.size} puzzle",
+          ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -70,15 +78,12 @@ class GameVictoryDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    'Time:',
-                    style: Theme.of(context).textTheme.caption,
-                  ),
+                  Text('Time:', style: Theme.of(context).textTheme.bodySmall),
                   Text(
                     timeFormatted,
-                    style: Theme.of(context).textTheme.headline3!.copyWith(
-                          color: Theme.of(context).textTheme.bodyText1!.color,
-                        ),
+                    style: Theme.of(context).textTheme.displaySmall!.copyWith(
+                      color: Theme.of(context).textTheme.bodyLarge!.color,
+                    ),
                   ),
                 ],
               ),
@@ -86,15 +91,12 @@ class GameVictoryDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    'Steps:',
-                    style: Theme.of(context).textTheme.caption,
-                  ),
+                  Text('Steps:', style: Theme.of(context).textTheme.bodySmall),
                   Text(
                     '${result.steps}',
-                    style: Theme.of(context).textTheme.headline3!.copyWith(
-                          color: Theme.of(context).textTheme.bodyText1!.color,
-                        ),
+                    style: Theme.of(context).textTheme.displaySmall!.copyWith(
+                      color: Theme.of(context).textTheme.bodyLarge!.color,
+                    ),
                   ),
                 ],
               ),

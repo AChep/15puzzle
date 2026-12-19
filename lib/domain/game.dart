@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/data/chip.dart';
 import 'package:fifteenpuzzle/domain/starting_positions.dart';
-import 'package:meta/meta.dart';
 
 abstract class Game {
   static Game instance = _GameImpl();
@@ -108,7 +107,6 @@ class _GameImpl implements Game {
           break;
         default:
           throw StateError("You have choosen an uknown direction.");
-          break;
       }
 
       if (x < 0 || x >= board.size || y < 0 || y >= board.size) {
@@ -158,8 +156,10 @@ class _GameImpl implements Game {
   }
 
   @override
-  Point<int> findChipPositionAfterTap(Board board,
-      {required Point<int> point}) {
+  Point<int> findChipPositionAfterTap(
+    Board board, {
+    required Point<int> point,
+  }) {
     int dx;
     int dy;
     if (point.x == board.blank.x) {

@@ -56,8 +56,10 @@ class _BoardWidgetState extends State<BoardWidget>
     return friction * 61774.04968;
   }
 
-  static double _flingDuration(
-      {double friction: _kFriction, required double velocity}) {
+  static double _flingDuration({
+    double friction = _kFriction,
+    required double velocity,
+  }) {
     // See mPhysicalCoeff
     final double scaledFriction = friction * _decelerationForFriction(0.84);
 
@@ -67,8 +69,10 @@ class _BoardWidgetState extends State<BoardWidget>
     return exp(deceleration / (_kDecelerationRate - 1.0));
   }
 
-  static double _flingOffset(
-      {double friction: _kFriction, required double velocity}) {
+  static double _flingOffset({
+    double friction = _kFriction,
+    required double velocity,
+  }) {
     var _duration = _flingDuration(friction: friction, velocity: velocity);
     return velocity * _duration / _initialVelocityPenetration;
   }
@@ -94,9 +98,7 @@ class _BoardWidgetState extends State<BoardWidget>
   void initState() {
     super.initState();
     _isSpeedRunModeEnabled = widget.isSpeedRunModeEnabled;
-    _performSetBoard(
-      newBoard: widget.board,
-    );
+    _performSetBoard(newBoard: widget.board);
   }
 
   @override
@@ -105,16 +107,13 @@ class _BoardWidgetState extends State<BoardWidget>
     setState(() {
       _isSpeedRunModeEnabled = widget.isSpeedRunModeEnabled;
     });
-    _performSetBoard(
-      newBoard: widget.board,
-      oldBoard: oldWidget.board,
-    );
+    _performSetBoard(newBoard: widget.board, oldBoard: oldWidget.board);
   }
 
   void _performSetPrevBoard() =>
       _performSetBoard(newBoard: widget.board, oldBoard: widget.board);
 
-  void _performSetBoard({final Board? newBoard, final Board? oldBoard}) {
+  void _performSetBoard({Board? newBoard, Board? oldBoard}) {
     if (newBoard == null) {
       setState(() {
         // Dispose current animations. This is not necessary, but good
@@ -143,12 +142,20 @@ class _BoardWidgetState extends State<BoardWidget>
             final wasCurrentPoint = extra.currentPoint;
             extra.touched = false;
             extra.currentPoint = chip.currentPoint;
-            _onChipChangePosition(chip, wasCurrentPoint, chip.currentPoint,
-                enableColorAnimation: false);
+            _onChipChangePosition(
+              chip,
+              wasCurrentPoint,
+              chip.currentPoint,
+              enableColorAnimation: false,
+            );
 
             // Change the color of the chip.
-            final color =
-                HSLColor.fromAHSL(1, hueStep * chip.number, 0.7, 0.5).toColor();
+            final color = HSLColor.fromAHSL(
+              1,
+              hueStep * chip.number,
+              0.7,
+              0.5,
+            ).toColor();
             _startColorBackgroundAnimation(
               chip,
               from: extra.backgroundColor,
@@ -171,9 +178,12 @@ class _BoardWidgetState extends State<BoardWidget>
               final x = chip.currentPoint.x / board.size;
               final y = chip.currentPoint.y / board.size;
               final scale = 0.0; // will be scaled by the animation
-              final color =
-                  HSLColor.fromAHSL(1, hueStep * chip.number, 0.7, 0.5)
-                      .toColor();
+              final color = HSLColor.fromAHSL(
+                1,
+                hueStep * chip.number,
+                0.7,
+                0.5,
+              ).toColor();
               return _Chip(
                 x,
                 y,
@@ -195,13 +205,19 @@ class _BoardWidgetState extends State<BoardWidget>
         }
 
         // Create our extras
-        chips = board.chips.map((chip) {
-          final x = chip.currentPoint.x / board.size;
-          final y = chip.currentPoint.y / board.size;
-          final color =
-              HSLColor.fromAHSL(1, hueStep * chip.number, 0.7, 0.5).toColor();
-          return _Chip(x, y, chip.currentPoint, backgroundColor: color);
-        }).toList(growable: false);
+        chips = board.chips
+            .map((chip) {
+              final x = chip.currentPoint.x / board.size;
+              final y = chip.currentPoint.y / board.size;
+              final color = HSLColor.fromAHSL(
+                1,
+                hueStep * chip.number,
+                0.7,
+                0.5,
+              ).toColor();
+              return _Chip(x, y, chip.currentPoint, backgroundColor: color);
+            })
+            .toList(growable: false);
       });
       return;
     }
@@ -215,8 +231,12 @@ class _BoardWidgetState extends State<BoardWidget>
         final wasCurrentPoint = extra.currentPoint;
         extra.touched = false;
         extra.currentPoint = chip.currentPoint;
-        _onChipChangePosition(chip, wasCurrentPoint, chip.currentPoint,
-            enableColorAnimation: !wasTouched);
+        _onChipChangePosition(
+          chip,
+          wasCurrentPoint,
+          chip.currentPoint,
+          enableColorAnimation: !wasTouched,
+        );
       }
     }
   }
@@ -225,19 +245,14 @@ class _BoardWidgetState extends State<BoardWidget>
 
   void _startAppearAnimation(Chip chip) {
     final duration = Duration(
-        milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_BLINK_HALF));
+      milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_BLINK_HALF),
+    );
     final curve = Curves.easeIn;
 
-    final controller = AnimationController(
-      duration: duration,
-      vsync: this,
-    );
+    final controller = AnimationController(duration: duration, vsync: this);
 
     final target = chips![chip.number];
-    final animation = CurvedAnimation(
-      parent: controller,
-      curve: curve,
-    );
+    final animation = CurvedAnimation(parent: controller, curve: curve);
     animation.addListener(() {
       final scale = cos(animation.value * 2.0 * pi) / 2.0 + 0.5;
       setState(() {
@@ -246,39 +261,33 @@ class _BoardWidgetState extends State<BoardWidget>
     });
 
     _addAnimation(chip, _ANIM_SCALE_TAG, controller);
-    controller
-        .forward()
-        .then<void>((_) => _disposeAnimation(chip, _ANIM_SCALE_TAG));
+    controller.forward().then<void>(
+      (_) => _disposeAnimation(chip, _ANIM_SCALE_TAG),
+    );
   }
 
   void _startColorBackgroundAnimation(Chip chip, {Color? from, Color? to}) {
     final duration = Duration(
-        milliseconds:
-            _applyAnimationMultiplier(_ANIM_DURATION_COLOR_BACKGROUND));
+      milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_COLOR_BACKGROUND),
+    );
     final curve = Curves.easeIn;
 
-    final controller = AnimationController(
-      duration: duration,
-      vsync: this,
-    );
+    final controller = AnimationController(duration: duration, vsync: this);
 
     final target = chips![chip.number];
-    final animation = CurvedAnimation(
-      parent: controller,
-      curve: curve,
-    );
+    final animation = CurvedAnimation(parent: controller, curve: curve);
     animation.addListener(() {
       final scale = cos(animation.value * 2.0 * pi) / 2.0 + 0.5;
-      final color = Color.alphaBlend(from!.withOpacity(1.0 - scale), to!);
+      final color = Color.alphaBlend(from!.withValues(alpha: 1.0 - scale), to!);
       setState(() {
         target.backgroundColor = color;
       });
     });
 
     _addAnimation(chip, _ANIM_COLOR_BACKGROUND_TAG, controller);
-    controller
-        .forward()
-        .then<void>((_) => _disposeAnimation(chip, _ANIM_COLOR_BACKGROUND_TAG));
+    controller.forward().then<void>(
+      (_) => _disposeAnimation(chip, _ANIM_COLOR_BACKGROUND_TAG),
+    );
   }
 
   // ---- Shuffle the chips ----
@@ -303,7 +312,8 @@ class _BoardWidgetState extends State<BoardWidget>
   void _startMoveAnimation(Chip chip, Point<int> point) {
     final controller = AnimationController(
       duration: Duration(
-          milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_MOVE)),
+        milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_MOVE),
+      ),
       vsync: this,
     );
 
@@ -319,9 +329,11 @@ class _BoardWidgetState extends State<BoardWidget>
     animation.addListener(() {
       // Calculate current point
       // of the chip.
-      final x = (oldX * (1.0 - animation.value) + point.x * animation.value) /
+      final x =
+          (oldX * (1.0 - animation.value) + point.x * animation.value) /
           board.size;
-      final y = (oldY * (1.0 - animation.value) + point.y * animation.value) /
+      final y =
+          (oldY * (1.0 - animation.value) + point.y * animation.value) /
           board.size;
 
       setState(() {
@@ -333,27 +345,22 @@ class _BoardWidgetState extends State<BoardWidget>
     // Start and dispose the animation
     // after its finish.
     _addAnimation(chip, _ANIM_MOVE_TAG, controller);
-    controller
-        .forward()
-        .then<void>((_) => _disposeAnimation(chip, _ANIM_MOVE_TAG));
+    controller.forward().then<void>(
+      (_) => _disposeAnimation(chip, _ANIM_MOVE_TAG),
+    );
   }
 
   void _startBlinkAnimation(Chip chip, Point<int> point) {
     final duration = Duration(
-        milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_BLINK_HALF) * 2);
+      milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_BLINK_HALF) * 2,
+    );
     final curve = Curves.easeInOut;
 
     void _startScaleAnimation(Chip chip, Point<int> point) {
-      final controller = AnimationController(
-        duration: duration,
-        vsync: this,
-      );
+      final controller = AnimationController(duration: duration, vsync: this);
 
       final target = chips![chip.number];
-      final animation = CurvedAnimation(
-        parent: controller,
-        curve: curve,
-      );
+      final animation = CurvedAnimation(parent: controller, curve: curve);
       animation.addListener(() {
         final scale = cos(animation.value * 2.0 * pi) / 2.0 + 0.5;
         setState(() {
@@ -362,22 +369,16 @@ class _BoardWidgetState extends State<BoardWidget>
       });
 
       _addAnimation(chip, _ANIM_SCALE_TAG, controller);
-      controller
-          .forward()
-          .then<void>((_) => _disposeAnimation(chip, _ANIM_SCALE_TAG));
+      controller.forward().then<void>(
+        (_) => _disposeAnimation(chip, _ANIM_SCALE_TAG),
+      );
     }
 
     void _startMoveAnimation(Chip chip, Point<int> point) {
-      final controller = AnimationController(
-        duration: duration,
-        vsync: this,
-      );
+      final controller = AnimationController(duration: duration, vsync: this);
 
       final target = chips![chip.number];
-      final animation = CurvedAnimation(
-        parent: controller,
-        curve: curve,
-      );
+      final animation = CurvedAnimation(parent: controller, curve: curve);
 
       final board = widget.board;
       var wasHalfwayOrMore = false;
@@ -396,9 +397,9 @@ class _BoardWidgetState extends State<BoardWidget>
       });
 
       _addAnimation(chip, _ANIM_MOVE_TAG, controller);
-      controller
-          .forward()
-          .then<void>((_) => _disposeAnimation(chip, _ANIM_MOVE_TAG));
+      controller.forward().then<void>(
+        (_) => _disposeAnimation(chip, _ANIM_MOVE_TAG),
+      );
     }
 
     _startScaleAnimation(chip, point);
@@ -408,8 +409,8 @@ class _BoardWidgetState extends State<BoardWidget>
   void _startColorOverlayAnimation(Chip chip) {
     final controller = AnimationController(
       duration: Duration(
-          milliseconds:
-              _applyAnimationMultiplier(_ANIM_DURATION_COLOR_OVERLAY)),
+        milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_COLOR_OVERLAY),
+      ),
       vsync: this,
     );
 
@@ -426,16 +427,12 @@ class _BoardWidgetState extends State<BoardWidget>
     });
 
     _addAnimation(chip, _ANIM_COLOR_OVERLAY_TAG, controller);
-    controller
-        .forward()
-        .then<void>((_) => _disposeAnimation(chip, _ANIM_COLOR_OVERLAY_TAG));
+    controller.forward().then<void>(
+      (_) => _disposeAnimation(chip, _ANIM_COLOR_OVERLAY_TAG),
+    );
   }
 
-  void _addAnimation(
-    Chip chip,
-    String tag,
-    AnimationController controller,
-  ) {
+  void _addAnimation(Chip chip, String tag, AnimationController controller) {
     final map = chips![chip.number].animations;
 
     // Replace previous animation.
@@ -443,10 +440,7 @@ class _BoardWidgetState extends State<BoardWidget>
     map[tag] = controller;
   }
 
-  void _disposeAnimation(
-    Chip chip,
-    String tag,
-  ) {
+  void _disposeAnimation(Chip chip, String tag) {
     final map = chips![chip.number].animations;
     map.remove(tag)?.dispose();
   }
@@ -458,9 +452,7 @@ class _BoardWidgetState extends State<BoardWidget>
       return SizedBox(
         width: widget.size,
         height: widget.size,
-        child: Center(
-          child: Text('Empty board'),
-        ),
+        child: Center(child: Text('Empty board')),
       );
     }
     final blank = _buildChipWidgetSkeleton(
@@ -469,10 +461,7 @@ class _BoardWidgetState extends State<BoardWidget>
       scale: 1.0,
       chip: (chipSize) => Semantics(
         label: "",
-        child: Text(
-          "Blank space",
-          style: TextStyle(color: Colors.transparent),
-        ),
+        child: Text("Blank space", style: TextStyle(color: Colors.transparent)),
       ),
     );
     final chips = board.chips.map(_buildChipWidget).toList();
@@ -507,8 +496,9 @@ class _BoardWidgetState extends State<BoardWidget>
 
     // Calculate the colors.
     final overlayColor = extra.overlayColor;
-    final backgroundColor =
-        extra.backgroundColor!.withOpacity(dst < 1 ? 1 - dst : 0);
+    final backgroundColor = extra.backgroundColor!.withValues(
+      alpha: dst < 1 ? 1 - dst : 0,
+    );
 
     return _buildChipWidgetSkeleton(
       x: extra.x,
@@ -542,10 +532,7 @@ class _BoardWidgetState extends State<BoardWidget>
       height: chipSize,
       left: x * widget.size,
       top: y * widget.size,
-      child: Transform.scale(
-        scale: scale,
-        child: chip(chipSize),
-      ),
+      child: Transform.scale(scale: scale, child: chip(chipSize)),
     );
   }
 
@@ -588,12 +575,16 @@ class _BoardWidgetState extends State<BoardWidget>
     // Calculate the range of possible movement of
     // a touched chip.
     final aPointInt = activeChip.currentPoint;
-    final aPoint =
-        Point<double>(aPointInt.x.toDouble(), aPointInt.y.toDouble());
+    final aPoint = Point<double>(
+      aPointInt.x.toDouble(),
+      aPointInt.y.toDouble(),
+    );
     final aPointScaled = aPoint * chipWidgetSize;
     final bPointInt = game.findChipPositionAfterTap(board, point: aPointInt);
-    final bPoint =
-        Point<double>(bPointInt.x.toDouble(), bPointInt.y.toDouble());
+    final bPoint = Point<double>(
+      bPointInt.x.toDouble(),
+      bPointInt.y.toDouble(),
+    );
     final bPointScaled = bPoint * chipWidgetSize;
 
     Point<double> fromPointScaled;
@@ -614,8 +605,10 @@ class _BoardWidgetState extends State<BoardWidget>
                 final bDst = b.currentPoint.distanceTo(aPointInt);
                 return aDst.compareTo(bDst);
               }))
-            .map((chip) =>
-                chips!.firstWhere((c) => chip.currentPoint == c.currentPoint))
+            .map(
+              (chip) =>
+                  chips!.firstWhere((c) => chip.currentPoint == c.currentPoint),
+            )
             .toList();
 
     //
@@ -623,11 +616,17 @@ class _BoardWidgetState extends State<BoardWidget>
     //
 
     _onPanUpdateDelegate = (double dx, double dy) {
-      final x = max(min(activeChip.x * boardWidgetSize + dx, toPointScaled.x),
-              fromPointScaled.x) /
+      final x =
+          max(
+            min(activeChip.x * boardWidgetSize + dx, toPointScaled.x),
+            fromPointScaled.x,
+          ) /
           boardWidgetSize;
-      final y = max(min(activeChip.y * boardWidgetSize + dy, toPointScaled.y),
-              fromPointScaled.y) /
+      final y =
+          max(
+            min(activeChip.y * boardWidgetSize + dy, toPointScaled.y),
+            fromPointScaled.y,
+          ) /
           boardWidgetSize;
 
       setState(() {
@@ -677,13 +676,17 @@ class _BoardWidgetState extends State<BoardWidget>
     _onPanEndDelegate = (double vx, double vy) {
       final offsetX = _flingOffset(velocity: vx);
       final offsetY = _flingOffset(velocity: vy);
-      final x = max(
-              min(activeChip.x * boardWidgetSize + offsetX, toPointScaled.x),
-              fromPointScaled.x) /
+      final x =
+          max(
+            min(activeChip.x * boardWidgetSize + offsetX, toPointScaled.x),
+            fromPointScaled.x,
+          ) /
           boardWidgetSize;
-      final y = max(
-              min(activeChip.y * boardWidgetSize + offsetY, toPointScaled.y),
-              fromPointScaled.y) /
+      final y =
+          max(
+            min(activeChip.y * boardWidgetSize + offsetY, toPointScaled.y),
+            fromPointScaled.y,
+          ) /
           boardWidgetSize;
 
       // Convert this gesture into a single tap
@@ -751,10 +754,7 @@ class _BoardWidgetState extends State<BoardWidget>
   }
 
   void onPanUpdate(DragUpdateDetails details) {
-    _onPanUpdateDelegate?.call(
-      details.delta.dx,
-      details.delta.dy,
-    );
+    _onPanUpdateDelegate?.call(details.delta.dx, details.delta.dy);
   }
 
   void onPanEnd(DragEndDetails details) {
@@ -775,9 +775,9 @@ class _Chip {
   /// blink animation.
   double scale = 1;
 
-  Color? backgroundColor = Colors.white.withOpacity(0.0);
+  Color? backgroundColor = Colors.white.withValues(alpha: 0.0);
 
-  Color overlayColor = Colors.white.withOpacity(0.0);
+  Color overlayColor = Colors.white.withValues(alpha: 0.0);
 
   Map<String, AnimationController> animations = Map();
 
@@ -787,7 +787,7 @@ class _Chip {
     this.x,
     this.y,
     this.currentPoint, {
-    this.scale: 1,
+    this.scale = 1,
     this.backgroundColor,
   });
 }

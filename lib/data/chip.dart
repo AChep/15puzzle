@@ -15,11 +15,7 @@ class Chip implements Serializable {
 
   final Point<int> currentPoint;
 
-  const Chip(
-    this.number,
-    this.targetPoint,
-    this.currentPoint,
-  );
+  const Chip(this.number, this.targetPoint, this.currentPoint);
 
   Chip move(Point<int> point) => Chip(number, targetPoint, point);
 

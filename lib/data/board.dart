@@ -64,17 +64,11 @@ class BoardDeserializableFactory extends DeserializableHelper<Board?> {
     const chipFactory = ChipDeserializableFactory();
 
     final blank = input.readDeserializable(pointFactory);
-    if (blank == null) {
-      return null;
-    }
 
     final chips = <Chip>[];
     final length = size * size - 1;
     for (var i = 0; i < length; i++) {
       final chip = input.readDeserializable(chipFactory);
-      if (chip == null) {
-        return null;
-      }
 
       chips.add(chip);
     }

@@ -20,10 +20,8 @@ class AppIcon extends StatelessWidget {
           child: Center(
             child: Text(
               '15',
-              style: Theme.of(context).primaryTextTheme.bodyText1!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14.0,
-                  ),
+              style: Theme.of(context).primaryTextTheme.bodyLarge!
+                  .copyWith(fontWeight: FontWeight.bold, fontSize: 14.0),
             ),
           ),
         ),

@@ -52,8 +52,10 @@ void main() {
       for (final point in [Point(0, size - 1), Point(size - 1, 0)]) {
         final next = game.tap(start, point: point);
         expect(next.blank, point);
-        expect(next.chips.where((c) => c.currentPoint != c.targetPoint),
-            hasLength(size - 1));
+        expect(
+          next.chips.where((c) => c.currentPoint != c.targetPoint),
+          hasLength(size - 1),
+        );
         expect(game.tap(next, point: start.blank).isSolved(), isTrue);
         expect(start.isSolved(), isTrue);
       }

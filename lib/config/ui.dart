@@ -50,21 +50,21 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
     _loadSpeedRunPreferences(prefs);
   }
 
-  void _loadThemePreferences(final SharedPreferences prefs) {
+  void _loadThemePreferences(SharedPreferences prefs) {
     final useDarkTheme = prefs.getBool(_KEY_USE_DARK_THEME);
     setUseDarkTheme(useDarkTheme);
   }
 
-  void _loadSpeedRunPreferences(final SharedPreferences prefs) {
-    final isSpeedRunModeEnabled = prefs.getBool(_KEY_SPEED_RUN_MODE_ENABLED) ??
+  void _loadSpeedRunPreferences(SharedPreferences prefs) {
+    final isSpeedRunModeEnabled =
+        prefs.getBool(_KEY_SPEED_RUN_MODE_ENABLED) ??
         this.isSpeedRunModeEnabled;
     setSpeedRunModeEnabled(isSpeedRunModeEnabled);
   }
 
   /// Sets if user want app to show up in a dark theme or
   /// a white theme.
-  void setUseDarkTheme(final bool? useDarkTheme,
-      {final bool save = false}) async {
+  void setUseDarkTheme(bool? useDarkTheme, {bool save = false}) async {
     // Save the choice if we
     // want to.
     if (save) {
@@ -83,8 +83,7 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
     });
   }
 
-  void setSpeedRunModeEnabled(final bool? isEnabled,
-      {final bool save = false}) async {
+  void setSpeedRunModeEnabled(bool? isEnabled, {bool save = false}) async {
     // Save the choice if we
     // want to.
     if (save) {
@@ -103,10 +102,7 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
   // AppStateContainer --> InheritedStateContainer --> The rest of an app.
   @override
   Widget build(BuildContext context) {
-    return new _InheritedStateContainer(
-      data: this,
-      child: widget.child,
-    );
+    return new _InheritedStateContainer(data: this, child: widget.child);
   }
 }
 

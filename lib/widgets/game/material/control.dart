@@ -10,10 +10,7 @@ class GamePlayStopButton extends StatefulWidget {
 
   final Function()? onTap;
 
-  GamePlayStopButton({
-    required this.isPlaying,
-    this.onTap,
-  });
+  GamePlayStopButton({required this.isPlaying, this.onTap});
 
   @override
   _GamePlayStopButtonState createState() => _GamePlayStopButtonState();
@@ -30,10 +27,7 @@ class _GamePlayStopButtonState extends State<GamePlayStopButton>
       duration: const Duration(milliseconds: 140),
       vsync: this,
     );
-    animation = CurvedAnimation(
-      parent: controller,
-      curve: Curves.easeInOut,
-    );
+    animation = CurvedAnimation(parent: controller, curve: Curves.easeInOut);
     animation.addListener(() => setState(() {}));
 
     super.initState();
@@ -69,10 +63,16 @@ class _GamePlayStopButtonState extends State<GamePlayStopButton>
     final animRatioStop = _range(animation.value, begin: 0.0, end: 1.0);
 
     // Calculate the background color of the FAB.
-    final backgroundColorAccent = theme.accentColor.withOpacity(animRatioPlay);
-    final backgroundColorCard = theme.cardColor.withOpacity(animRatioStop);
-    final backgroundColor =
-        Color.alphaBlend(backgroundColorAccent, backgroundColorCard);
+    final backgroundColorAccent = theme.colorScheme.secondary.withValues(
+      alpha: animRatioPlay,
+    );
+    final backgroundColorCard = theme.cardColor.withValues(
+      alpha: animRatioStop,
+    );
+    final backgroundColor = Color.alphaBlend(
+      backgroundColorAccent,
+      backgroundColorCard,
+    );
 
     return FloatingActionButton(
       backgroundColor: backgroundColor,
@@ -86,7 +86,7 @@ class _GamePlayStopButtonState extends State<GamePlayStopButton>
               angle: animation.value * pi / 2.0,
               child: Icon(
                 Icons.play_arrow,
-                color: theme.accentIconTheme.color,
+                color: theme.colorScheme.onSecondary,
               ),
             ),
           ),
@@ -94,10 +94,7 @@ class _GamePlayStopButtonState extends State<GamePlayStopButton>
             opacity: animRatioStop,
             child: Transform.rotate(
               angle: animation.value * pi / 2.0,
-              child: Icon(
-                Icons.stop,
-                color: theme.iconTheme.color,
-              ),
+              child: Icon(Icons.stop, color: theme.iconTheme.color),
             ),
           ),
         ],

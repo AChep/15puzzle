@@ -20,9 +20,7 @@ class StopwatchIcon extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _StopwatchPainter(millis, color!),
-      ),
+      child: CustomPaint(painter: _StopwatchPainter(millis, color!)),
     );
   }
 }
@@ -32,7 +30,7 @@ class _StopwatchPainter extends CustomPainter {
 
   final int millis;
 
-  _StopwatchPainter(this.millis, final Color color) : stopwatchPaint = Paint() {
+  _StopwatchPainter(this.millis, Color color) : stopwatchPaint = Paint() {
     stopwatchPaint.color = color;
     stopwatchPaint.strokeWidth = 2.0;
     stopwatchPaint.style = PaintingStyle.stroke;
