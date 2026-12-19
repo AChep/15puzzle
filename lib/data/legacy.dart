@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:pointycastle/api.dart';
 import 'package:pointycastle/stream/salsa20.dart';
@@ -8,9 +7,9 @@ import 'board.dart';
 import 'snapshot.dart';
 
 // Interoperability with v2 saves only. Never use these constants for new data.
-Salsa20Engine _legacyCipher(bool writing) => Salsa20Engine()
+Salsa20Engine _legacyCipher() => Salsa20Engine()
   ..init(
-    writing,
+    false,
     ParametersWithIV<KeyParameter>(
       KeyParameter(utf8.encode('Ro9ndPUceXQQL8GS')),
       utf8.encode('84bgee3v'),
@@ -18,11 +17,7 @@ Salsa20Engine _legacyCipher(bool writing) => Salsa20Engine()
   );
 
 String decodeLegacyState(String value) =>
-    utf8.decode(_legacyCipher(false).process(base64Decode(value)));
-
-String encodeLegacyState(String value) => base64Encode(
-  _legacyCipher(true).process(Uint8List.fromList(utf8.encode(value))),
-);
+    utf8.decode(_legacyCipher().process(base64Decode(value)));
 
 Snapshot readLegacy(String value, int now) {
   if (value.length > 16384) throw const FormatException('Oversize save');
@@ -62,25 +57,4 @@ Snapshot readLegacy(String value, int now) {
   );
   snapshot.validate(elapsed: field('0'), now: now);
   return snapshot;
-}
-
-String writeLegacy(Snapshot state, int now) {
-  final board = state.board;
-  return encodeLegacyState(
-    jsonEncode({
-      '0': now - state.startedAt,
-      '1': state.startedAt,
-      '2': state.steps,
-      '3_0': board.size,
-      '3_1_0': board.blank.x,
-      '3_1_1': board.blank.y,
-      for (final c in board.chips) ...{
-        '3_${c.number + 2}_0': c.number,
-        '3_${c.number + 2}_1_0': c.targetPoint.x,
-        '3_${c.number + 2}_1_1': c.targetPoint.y,
-        '3_${c.number + 2}_2_0': c.currentPoint.x,
-        '3_${c.number + 2}_2_1': c.currentPoint.y,
-      },
-    }),
-  );
 }

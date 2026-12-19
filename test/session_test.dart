@@ -6,8 +6,14 @@ import 'package:fifteenpuzzle/data/store.dart';
 import 'package:fifteenpuzzle/domain/session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
+  setUp(
+    () => SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty(),
+  );
   TestWidgetsFlutterBinding.ensureInitialized();
   final fixtures =
       jsonDecode(File('test/fixtures/v2.json').readAsStringSync()) as List;

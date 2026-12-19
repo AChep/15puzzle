@@ -51,7 +51,7 @@ class _FifteenAppState extends State<FifteenApp> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     setState(() {
-      _session = GameSession(data.game, now: widget.now);
+      _session = GameSession(data.game, now: widget.now)..addListener(_save);
       _settings = SettingsController(data.settings)..addListener(_save);
     });
   }
@@ -75,6 +75,7 @@ class _FifteenAppState extends State<FifteenApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _save();
     _session?.dispose();
     _settings?.dispose();
     super.dispose();
