@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Chip;
+import 'package:material_ui/material_ui.dart' hide Chip;
 
 class ChipWidget extends StatelessWidget {
   final String? text;
@@ -13,11 +13,12 @@ class ChipWidget extends StatelessWidget {
 
   final double size;
 
-  ChipWidget(
+  const ChipWidget(
     this.text,
     this.overlayColor,
     this.backgroundColor,
     this.fontSize, {
+    super.key,
     required this.onPressed,
     required this.size,
   });

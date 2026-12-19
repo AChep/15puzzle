@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-const _LEADERBOARD_3x3 = 'CgkI25T8-IoFEAIQBQ';
-const _LEADERBOARD_4x4 = 'CgkI25T8-IoFEAIQBg';
-const _LEADERBOARD_5x5 = 'CgkI25T8-IoFEAIQBw';
+const _leaderboard3X3 = 'CgkI25T8-IoFEAIQBQ';
+const _leaderboard4X4 = 'CgkI25T8-IoFEAIQBg';
+const _leaderboard5X5 = 'CgkI25T8-IoFEAIQBw';
 
 class PlayGames {
   /// Returns the key to a leaderboard
@@ -13,11 +13,11 @@ class PlayGames {
   static String? getLeaderboardOfSize(int size) {
     String? id;
     if (size == 3) {
-      id = _LEADERBOARD_3x3;
+      id = _leaderboard3X3;
     } else if (size == 4) {
-      id = _LEADERBOARD_4x4;
+      id = _leaderboard4X4;
     } else if (size == 5) {
-      id = _LEADERBOARD_5x5;
+      id = _leaderboard5X5;
     }
 
     return id;
@@ -27,20 +27,20 @@ class PlayGames {
 class PlayGamesContainer extends StatefulWidget {
   final Widget child;
 
-  PlayGamesContainer({required this.child});
+  const PlayGamesContainer({super.key, required this.child});
 
-  static _PlayGamesContainerState of(BuildContext context) {
+  static PlayGamesContainerState of(BuildContext context) {
     return context
         .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()!
         .data;
   }
 
   @override
-  _PlayGamesContainerState createState() => _PlayGamesContainerState();
+  PlayGamesContainerState createState() => PlayGamesContainerState();
 }
 
-class _PlayGamesContainerState extends State<PlayGamesContainer> {
-  static const playGames = const MethodChannel(
+class PlayGamesContainerState extends State<PlayGamesContainer> {
+  static const playGames = MethodChannel(
     'com.artemchep.flutter/google_play_games',
   );
 
@@ -55,7 +55,9 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
         if (_isSupportedInternal()) {
           try {
             return await playGames.invokeMethod("isSupported");
-          } on PlatformException {}
+          } on PlatformException {
+            // The service can be unavailable while playing offline.
+          }
         }
         return false;
       }();
@@ -74,7 +76,9 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
           'id': key,
           'score': time,
         });
-      } on PlatformException {}
+      } on PlatformException {
+        // The service can be unavailable while playing offline.
+      }
     }
   }
 
@@ -84,7 +88,9 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
         await playGames.invokeMethod("showLeaderboard", <String, dynamic>{
           'id': key,
         });
-      } on PlatformException {}
+      } on PlatformException {
+        // The service can be unavailable while playing offline.
+      }
     }
   }
 
@@ -97,18 +103,14 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
   // AppStateContainer --> InheritedStateContainer --> The rest of an app.
   @override
   Widget build(BuildContext context) {
-    return new _InheritedStateContainer(data: this, child: widget.child);
+    return _InheritedStateContainer(data: this, child: widget.child);
   }
 }
 
 class _InheritedStateContainer extends InheritedWidget {
-  final _PlayGamesContainerState data;
+  final PlayGamesContainerState data;
 
-  _InheritedStateContainer({
-    Key? key,
-    required this.data,
-    required Widget child,
-  }) : super(key: key, child: child);
+  const _InheritedStateContainer({required this.data, required super.child});
 
   @override
   bool updateShouldNotify(_InheritedStateContainer old) => true;

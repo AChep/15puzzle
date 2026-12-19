@@ -1,7 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widget that can start / stop
 /// a game.
@@ -10,10 +9,10 @@ class GamePlayStopButton extends StatefulWidget {
 
   final Function()? onTap;
 
-  GamePlayStopButton({required this.isPlaying, this.onTap});
+  const GamePlayStopButton({super.key, required this.isPlaying, this.onTap});
 
   @override
-  _GamePlayStopButtonState createState() => _GamePlayStopButtonState();
+  State<GamePlayStopButton> createState() => _GamePlayStopButtonState();
 }
 
 class _GamePlayStopButtonState extends State<GamePlayStopButton>

@@ -21,9 +21,9 @@ void checkLayout(int size, List<int> tiles) {
 void main() {
   final game = Game.instance;
   final layouts = {
-    3: STARTING_POSITIONS_3X3,
-    4: STARTING_POSITIONS_4X4,
-    5: STARTING_POSITIONS_5X5,
+    3: startingPositions3X3,
+    4: startingPositions4X4,
+    5: startingPositions5X5,
   };
   for (final size in layouts.keys) {
     test('size $size presets and shuffles are solvable permutations', () {

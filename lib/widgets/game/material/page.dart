@@ -8,9 +8,8 @@ import 'package:fifteenpuzzle/widgets/game/material/steps.dart';
 import 'package:fifteenpuzzle/widgets/game/material/stopwatch.dart';
 import 'package:fifteenpuzzle/widgets/game/presenter/main.dart';
 import 'package:fifteenpuzzle/widgets/icons/app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 
 class GameMaterialPage extends StatelessWidget {
   /// Maximum size of the board,
@@ -22,6 +21,8 @@ class GameMaterialPage extends StatelessWidget {
   static const kBoardPadding = 4.0;
 
   final FocusNode _boardFocus = FocusNode();
+
+  GameMaterialPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +68,7 @@ class GameMaterialPage extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   isTallScreen
-                      ? Container(
+                      ? SizedBox(
                           height: 56,
                           child: Center(
                             child: Row(
@@ -111,8 +112,9 @@ class GameMaterialPage extends StatelessWidget {
             body: SafeArea(
               child: Row(
                 children: <Widget>[
-                  Expanded(child: boardWidget, flex: 3),
+                  Expanded(flex: 3, child: boardWidget),
                   Expanded(
+                    flex: 2,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
@@ -121,7 +123,6 @@ class GameMaterialPage extends StatelessWidget {
                         fabWidget,
                       ],
                     ),
-                    flex: 2,
                   ),
                 ],
               ),
@@ -157,7 +158,7 @@ class GameMaterialPage extends StatelessWidget {
               autofocus: true,
               focusNode: _boardFocus,
               onKeyEvent: (event) {
-                if (!(event is KeyDownEvent)) {
+                if (event is! KeyDownEvent) {
                   return;
                 }
 
@@ -210,7 +211,7 @@ class GameMaterialPage extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Container(
+        SizedBox(
           width: 48,
           height: 48,
           child: Material(
@@ -234,7 +235,7 @@ class GameMaterialPage extends StatelessWidget {
           },
         ),
         const SizedBox(width: 16.0),
-        Container(
+        SizedBox(
           width: 48,
           height: 48,
           child: Material(

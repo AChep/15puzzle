@@ -28,7 +28,7 @@ abstract class SerializeInput {
   T readDeserializable<T>(DeserializableHelper<T> helper);
 }
 
-const _DIVIDER = "_";
+const _divider = "_";
 
 class SharedPrefSerializeOutput extends SerializeOutput {
   final String key;
@@ -57,7 +57,7 @@ class SharedPrefSerializeOutput extends SerializeOutput {
   void writeSerializable(Serializable value) {
     write((prefs, key) {
       final worker = SharedPrefSerializeOutput(
-        key: key + _DIVIDER,
+        key: key + _divider,
         prefs: prefs,
       );
 
@@ -92,7 +92,7 @@ class SharedPrefSerializeInput extends SerializeInput {
   T readDeserializable<T>(DeserializableHelper<T> helper) {
     return read((prefs, key) {
       final worker = SharedPrefSerializeInput(
-        key: key + _DIVIDER,
+        key: key + _divider,
         prefs: prefs,
       );
 
@@ -115,7 +115,7 @@ class MapSerializeOutput extends SerializeOutput {
 
   int counter = 0;
 
-  MapSerializeOutput({this.key = "", map}) : this.map = map ?? Map();
+  MapSerializeOutput({this.key = "", map}) : map = map ?? <String, dynamic>{};
 
   @override
   void writeInt(int? value) {
@@ -134,7 +134,7 @@ class MapSerializeOutput extends SerializeOutput {
   @override
   void writeSerializable(Serializable? value) {
     write((key) {
-      final worker = MapSerializeOutput(key: key + _DIVIDER, map: map);
+      final worker = MapSerializeOutput(key: key + _divider, map: map);
 
       value!.serialize(worker);
     });
@@ -168,7 +168,7 @@ class MapSerializeInput extends SerializeInput {
   @override
   T readDeserializable<T>(DeserializableHelper<T> helper) {
     return read((key) {
-      final worker = MapSerializeInput(key: key + _DIVIDER, map: map);
+      final worker = MapSerializeInput(key: key + _divider, map: map);
 
       return helper.deserialize(worker);
     });

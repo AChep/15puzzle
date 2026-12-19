@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:fifteenpuzzle/widgets/auto_size_text.dart';
 import 'package:fifteenpuzzle/widgets/game/format.dart';
 import 'package:fifteenpuzzle/widgets/icons/stopwatch.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widget shows the current time of
 /// a game.
@@ -15,14 +14,15 @@ class GameStopwatchWidget extends StatefulWidget {
 
   final double fontSize;
 
-  GameStopwatchWidget({
+  const GameStopwatchWidget({
+    super.key,
     required this.time,
     required this.fontSize,
     this.timeFormatter = formatElapsedTime,
   });
 
   @override
-  _GameStopwatchWidgetState createState() => _GameStopwatchWidgetState();
+  State<GameStopwatchWidget> createState() => _GameStopwatchWidgetState();
 }
 
 class _GameStopwatchWidgetState extends State<GameStopwatchWidget>

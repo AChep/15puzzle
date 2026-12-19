@@ -2,7 +2,7 @@ import 'package:fifteenpuzzle/data/result.dart';
 import 'package:fifteenpuzzle/links.dart';
 import 'package:fifteenpuzzle/play_games.dart';
 import 'package:fifteenpuzzle/widgets/game/format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 class GameVictoryDialog extends StatelessWidget {
@@ -10,7 +10,8 @@ class GameVictoryDialog extends StatelessWidget {
 
   final String Function(int) timeFormatter;
 
-  GameVictoryDialog({
+  const GameVictoryDialog({
+    super.key,
     required this.result,
     this.timeFormatter = formatElapsedTime,
   });
@@ -19,8 +20,8 @@ class GameVictoryDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final timeFormatted = timeFormatter(result.time);
     final actions = <Widget>[
-      new TextButton(
-        child: new Text("Share"),
+      TextButton(
+        child: Text("Share"),
         onPressed: () {
           final box = context.findRenderObject() as RenderBox;
           SharePlus.instance.share(
@@ -29,13 +30,13 @@ class GameVictoryDialog extends StatelessWidget {
               text:
                   "I have solved the Game of Fifteen's "
                   "${result.size}x${result.size} puzzle in $timeFormatted "
-                  "with just ${result.steps} steps! Check it out: $URL_REPOSITORY",
+                  "with just ${result.steps} steps! Check it out: $urlRepository",
             ),
           );
         },
       ),
-      new TextButton(
-        child: new Text("Close"),
+      TextButton(
+        child: Text("Close"),
         onPressed: () {
           Navigator.of(context).pop();
         },
@@ -45,8 +46,8 @@ class GameVictoryDialog extends StatelessWidget {
     if (PlayGamesContainer.of(context).isSupported!) {
       actions.insert(
         0,
-        new TextButton(
-          child: new Text("Leaderboard"),
+        TextButton(
+          child: Text("Leaderboard"),
           onPressed: () {
             final playGames = PlayGamesContainer.of(context);
             playGames.showLeaderboard(

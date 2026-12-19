@@ -10,13 +10,13 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class GamePresenterWidget extends StatefulWidget {
-  static const SUPPORTED_SIZES = [3, 4, 5];
+  static const supportedSizes = [3, 4, 5];
 
   final Widget child;
 
   final Function(Result)? onSolve;
 
-  GamePresenterWidget({required this.child, this.onSolve});
+  const GamePresenterWidget({super.key, required this.child, this.onSolve});
 
   static GamePresenterWidgetState of(BuildContext context) {
     return context
@@ -30,9 +30,9 @@ class GamePresenterWidget extends StatefulWidget {
 
 class GamePresenterWidgetState extends State<GamePresenterWidget>
     with WidgetsBindingObserver {
-  static const TIME_STOPPED = 0;
+  static const timeStopped = 0;
 
-  static const _KEY_STATE = 'state';
+  static const _keyState = 'state';
 
   final Game game = Game.instance;
 
@@ -49,7 +49,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
     board = null;
     steps = null;
-    time = TIME_STOPPED;
+    time = timeStopped;
 
     _loadState();
   }
@@ -59,10 +59,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      final plainText = decodeLegacyState(prefs.getString(_KEY_STATE) ?? '');
+      final plainText = decodeLegacyState(prefs.getString(_keyState) ?? '');
       jsonMap = json.decode(plainText);
-    } catch (FormatException) {
-      jsonMap = Map<String, dynamic>();
+    } on Exception {
+      jsonMap = <String, dynamic>{};
     }
 
     int? elapsedTime;
@@ -77,7 +77,9 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       time = deserializer.readInt();
       steps = deserializer.readInt();
       board = deserializer.readDeserializable(boardFactory);
-    } catch (Exception) {}
+    } catch (_) {
+      board = null;
+    }
 
     final now = DateTime.now().millisecondsSinceEpoch;
     if ( // validate time
@@ -92,7 +94,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         steps < 0 ||
         // validate board
         board == null) {
-      time = TIME_STOPPED;
+      time = timeStopped;
       steps = 0;
       // Initialize empty board with a classic
       // pattern.
@@ -134,16 +136,16 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   void stop() {
     setState(() {
-      time = TIME_STOPPED;
+      time = timeStopped;
       steps = 0;
     });
   }
 
-  bool isPlaying() => time != TIME_STOPPED;
+  bool isPlaying() => time != timeStopped;
 
   void resize(int? size) {
     setState(() {
-      time = TIME_STOPPED;
+      time = timeStopped;
       steps = 0;
       board = _createBoard(size!);
     });
@@ -186,10 +188,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         final now = DateTime.now().millisecondsSinceEpoch;
         timeFuture = now;
       } else {
-        timeFuture = TIME_STOPPED;
+        timeFuture = timeStopped;
       }
 
-      var boardFuture;
+      Board boardFuture;
       if (isPlaying()) {
         boardFuture = game.shuffle(
           game.hardest(board!),
@@ -213,7 +215,9 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       case AppLifecycleState.detached:
         try {
           _saveState();
-        } on Exception {}
+        } on Exception {
+          // Preferences can be unavailable on this device.
+        }
         break;
       default:
         break;
@@ -241,13 +245,13 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
     final plainText = serializer.toJsonString();
     final encryptedText = encodeLegacyState(plainText);
-    prefs.setString(_KEY_STATE, encryptedText);
+    prefs.setString(_keyState, encryptedText);
   }
 
   @override
   Widget build(BuildContext context) {
     if (board == null) return const SizedBox.shrink();
-    return new _InheritedStateContainer(data: this, child: widget.child);
+    return _InheritedStateContainer(data: this, child: widget.child);
   }
 
   @override
@@ -260,11 +264,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 class _InheritedStateContainer extends InheritedWidget {
   final GamePresenterWidgetState data;
 
-  _InheritedStateContainer({
-    Key? key,
-    required this.data,
-    required Widget child,
-  }) : super(key: key, child: child);
+  const _InheritedStateContainer({required this.data, required super.child});
 
   @override
   bool updateShouldNotify(_InheritedStateContainer old) => true;

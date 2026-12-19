@@ -6,23 +6,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ConfigUiContainer extends StatefulWidget {
   final Widget child;
 
-  ConfigUiContainer({required this.child});
+  const ConfigUiContainer({super.key, required this.child});
 
-  static _ConfigUiContainerState of(BuildContext context) {
+  static ConfigUiContainerState of(BuildContext context) {
     return context
         .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()!
         .data;
   }
 
   @override
-  _ConfigUiContainerState createState() => _ConfigUiContainerState();
+  ConfigUiContainerState createState() => ConfigUiContainerState();
 }
 
-class _ConfigUiContainerState extends State<ConfigUiContainer> {
-  static const dynamic _DEFAULT_USE_DARK_THEME = null;
-  static const _DEFAULT_SPEED_RUN_MODE_ENABLED = false;
-  static const _KEY_USE_DARK_THEME = 'ui::dark_theme_enabled';
-  static const _KEY_SPEED_RUN_MODE_ENABLED = 'ui::speed_run_mode_enabled';
+class ConfigUiContainerState extends State<ConfigUiContainer> {
+  static const dynamic _defaultUseDarkTheme = null;
+  static const _defaultSpeedRunModeEnabled = false;
+  static const _keyUseDarkTheme = 'ui::dark_theme_enabled';
+  static const _keySpeedRunModeEnabled = 'ui::speed_run_mode_enabled';
 
   /// `true` if the app uses a global dark theme,
   /// `false` otherwise.
@@ -33,8 +33,8 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
   @override
   void initState() {
     super.initState();
-    useDarkTheme = _DEFAULT_USE_DARK_THEME;
-    isSpeedRunModeEnabled = _DEFAULT_SPEED_RUN_MODE_ENABLED;
+    useDarkTheme = _defaultUseDarkTheme;
+    isSpeedRunModeEnabled = _defaultSpeedRunModeEnabled;
 
     _loadPreferences();
   }
@@ -51,14 +51,13 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
   }
 
   void _loadThemePreferences(SharedPreferences prefs) {
-    final useDarkTheme = prefs.getBool(_KEY_USE_DARK_THEME);
+    final useDarkTheme = prefs.getBool(_keyUseDarkTheme);
     setUseDarkTheme(useDarkTheme);
   }
 
   void _loadSpeedRunPreferences(SharedPreferences prefs) {
     final isSpeedRunModeEnabled =
-        prefs.getBool(_KEY_SPEED_RUN_MODE_ENABLED) ??
-        this.isSpeedRunModeEnabled;
+        prefs.getBool(_keySpeedRunModeEnabled) ?? this.isSpeedRunModeEnabled;
     setSpeedRunModeEnabled(isSpeedRunModeEnabled);
   }
 
@@ -71,11 +70,13 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
       try {
         final prefs = await SharedPreferences.getInstance();
         if (useDarkTheme == null) {
-          prefs.remove(_KEY_USE_DARK_THEME);
+          prefs.remove(_keyUseDarkTheme);
         } else {
-          prefs.setBool(_KEY_USE_DARK_THEME, useDarkTheme);
+          prefs.setBool(_keyUseDarkTheme, useDarkTheme);
         }
-      } on Exception {}
+      } on Exception {
+        // Preferences can be unavailable on this device.
+      }
     }
 
     setState(() {
@@ -89,12 +90,14 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
     if (save) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        prefs.setBool(_KEY_SPEED_RUN_MODE_ENABLED, isEnabled!);
-      } on Exception {}
+        prefs.setBool(_keySpeedRunModeEnabled, isEnabled!);
+      } on Exception {
+        // Preferences can be unavailable on this device.
+      }
     }
 
     setState(() {
-      this.isSpeedRunModeEnabled = isEnabled;
+      isSpeedRunModeEnabled = isEnabled;
     });
   }
 
@@ -102,18 +105,14 @@ class _ConfigUiContainerState extends State<ConfigUiContainer> {
   // AppStateContainer --> InheritedStateContainer --> The rest of an app.
   @override
   Widget build(BuildContext context) {
-    return new _InheritedStateContainer(data: this, child: widget.child);
+    return _InheritedStateContainer(data: this, child: widget.child);
   }
 }
 
 class _InheritedStateContainer extends InheritedWidget {
-  final _ConfigUiContainerState data;
+  final ConfigUiContainerState data;
 
-  _InheritedStateContainer({
-    Key? key,
-    required this.data,
-    required Widget child,
-  }) : super(key: key, child: child);
+  const _InheritedStateContainer({required this.data, required super.child});
 
   @override
   bool updateShouldNotify(_InheritedStateContainer old) => true;

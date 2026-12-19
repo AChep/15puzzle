@@ -30,17 +30,17 @@ class _GameImpl implements Game {
     switch (board.size) {
       case 3:
         {
-          variants = STARTING_POSITIONS_3X3;
+          variants = startingPositions3X3;
           break;
         }
       case 4:
         {
-          variants = STARTING_POSITIONS_4X4;
+          variants = startingPositions4X4;
           break;
         }
       case 5:
         {
-          variants = STARTING_POSITIONS_5X5;
+          variants = startingPositions5X5;
           break;
         }
       default:
@@ -81,10 +81,10 @@ class _GameImpl implements Game {
       });
     });
 
-    board.chips.forEach((chip) {
+    for (var chip in board.chips) {
       final pos = chip.currentPoint;
       matrix[pos.x][pos.y] = chip;
-    });
+    }
 
     // Perform the shuffling
     var blankX = board.blank.x;

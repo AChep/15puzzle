@@ -15,7 +15,7 @@ class AutoSizeText extends StatefulWidget {
   const AutoSizeText(
     this.data,
     this.text, {
-    Key? key,
+    super.key,
     this.textKey,
     this.style,
     this.strutStyle,
@@ -34,7 +34,7 @@ class AutoSizeText extends StatefulWidget {
     this.textScaleFactor,
     this.maxLines,
     this.semanticsLabel,
-  }) : super(key: key);
+  });
 
   /// Sets the key for the resulting [Text] widget.
   ///
@@ -437,11 +437,11 @@ class AutoSizeGroup {
   var _widgetsNotified = false;
   double _fontSize = double.infinity;
 
-  _register(AutoSizeTextState text) {
+  void _register(AutoSizeTextState text) {
     _listeners[text] = double.infinity;
   }
 
-  _updateFontSize(AutoSizeTextState text, double maxFontSize) {
+  void _updateFontSize(AutoSizeTextState text, double maxFontSize) {
     var oldFontSize = _fontSize;
     if (maxFontSize <= _fontSize) {
       _fontSize = maxFontSize;
@@ -462,7 +462,7 @@ class AutoSizeGroup {
     }
   }
 
-  _notifyListeners() {
+  void _notifyListeners() {
     if (_widgetsNotified) {
       return;
     } else {
@@ -476,7 +476,7 @@ class AutoSizeGroup {
     }
   }
 
-  _remove(AutoSizeTextState text) {
+  void _remove(AutoSizeTextState text) {
     _updateFontSize(text, double.infinity);
     _listeners.remove(text);
   }

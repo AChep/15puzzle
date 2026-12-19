@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppIcon extends StatelessWidget {
   final double? size;
 
-  const AppIcon({this.size}) : super();
+  const AppIcon({super.key, this.size});
 
   @override
   Widget build(BuildContext context) {
     final size = this.size ?? IconTheme.of(context).size;
     return Semantics(
       excludeSemantics: true,
-      child: Container(
+      child: SizedBox(
         width: size,
         height: size,
         child: Material(

@@ -3,10 +3,11 @@ import 'package:fifteenpuzzle/play_games.dart';
 import 'package:fifteenpuzzle/widgets/game/material/page.dart';
 import 'package:fifteenpuzzle/widgets/game/material/victory.dart';
 import 'package:fifteenpuzzle/widgets/game/presenter/main.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GamePage extends StatelessWidget {
+  const GamePage({super.key});
+
   @override
   Widget build(BuildContext context) {
     final rootWidget = _buildRoot(context);

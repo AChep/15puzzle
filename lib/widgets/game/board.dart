@@ -4,8 +4,7 @@ import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/data/chip.dart';
 import 'package:fifteenpuzzle/domain/game.dart';
 import 'package:fifteenpuzzle/widgets/game/chip.dart';
-import 'package:flutter/material.dart' hide Chip;
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' hide Chip;
 
 class BoardWidget extends StatefulWidget {
   final Board? board;
@@ -18,33 +17,33 @@ class BoardWidget extends StatefulWidget {
 
   final bool? isSpeedRunModeEnabled;
 
-  BoardWidget({
-    Key? key,
+  const BoardWidget({
+    super.key,
     required this.board,
     required this.size,
     this.showNumbers = true,
     this.isSpeedRunModeEnabled = false,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
-  _BoardWidgetState createState() => _BoardWidgetState();
+  State<BoardWidget> createState() => _BoardWidgetState();
 }
 
 class _BoardWidgetState extends State<BoardWidget>
     with TickerProviderStateMixin {
-  static const _ANIM_COLOR_OVERLAY_TAG = "color_overlay";
-  static const _ANIM_COLOR_BACKGROUND_TAG = "color_background";
-  static const _ANIM_MOVE_TAG = "move";
-  static const _ANIM_SCALE_TAG = "scale";
+  static const _animColorOverlayTag = "color_overlay";
+  static const _animColorBackgroundTag = "color_background";
+  static const _animMoveTag = "move";
+  static const _animScaleTag = "scale";
 
-  static const num _ANIM_DURATION_MULTIPLIER_NORMAL = 1.0;
-  static const num _ANIM_DURATION_MULTIPLIER_SPEED_RUN = 0.6;
+  static const num _animDurationMultiplierNormal = 1.0;
+  static const num _animDurationMultiplierSpeedRun = 0.6;
 
-  static const int _ANIM_DURATION_BLINK_HALF = 200;
-  static const int _ANIM_DURATION_MOVE = 350;
-  static const int _ANIM_DURATION_COLOR_BACKGROUND = 200;
-  static const int _ANIM_DURATION_COLOR_OVERLAY = 1200;
+  static const int _animDurationBlinkHalf = 200;
+  static const int _animDurationMove = 350;
+  static const int _animDurationColorBackground = 200;
+  static const int _animDurationColorOverlay = 1200;
 
   static const double _kFriction = 0.015;
 
@@ -73,8 +72,8 @@ class _BoardWidgetState extends State<BoardWidget>
     double friction = _kFriction,
     required double velocity,
   }) {
-    var _duration = _flingDuration(friction: friction, velocity: velocity);
-    return velocity * _duration / _initialVelocityPenetration;
+    var duration = _flingDuration(friction: friction, velocity: velocity);
+    return velocity * duration / _initialVelocityPenetration;
   }
 
   List<_Chip>? chips;
@@ -88,10 +87,10 @@ class _BoardWidgetState extends State<BoardWidget>
   /// Applies normal/speed run duration modifiers */
   int _applyAnimationMultiplier(int duration) {
     if (_isSpeedRunModeEnabled!) {
-      return (duration.toDouble() * _ANIM_DURATION_MULTIPLIER_SPEED_RUN)
-          .toInt();
-    } else
-      return (duration.toDouble() * _ANIM_DURATION_MULTIPLIER_NORMAL).toInt();
+      return (duration.toDouble() * _animDurationMultiplierSpeedRun).toInt();
+    } else {
+      return (duration.toDouble() * _animDurationMultiplierNormal).toInt();
+    }
   }
 
   @override
@@ -119,7 +118,9 @@ class _BoardWidgetState extends State<BoardWidget>
         // Dispose current animations. This is not necessary, but good
         // to do.
         chips?.forEach((chip) {
-          chip.animations.values.forEach((controller) => controller.dispose());
+          for (var controller in chip.animations.values) {
+            controller.dispose();
+          }
         });
 
         chips = null;
@@ -134,7 +135,7 @@ class _BoardWidgetState extends State<BoardWidget>
       setState(() {
         final hueStep = 360 / board.chips.length;
 
-        void _changeTo(int length) {
+        void changeTo(int length) {
           for (var i = 0; i < length; i++) {
             final chip = board.chips[i];
             final extra = chips![i];
@@ -168,7 +169,7 @@ class _BoardWidgetState extends State<BoardWidget>
           if (chips!.length > board.chips.length) {
             // Remove a few chips with a smooth animation.
             chips = chips!.sublist(0, board.chips.length);
-            _changeTo(board.chips.length);
+            changeTo(board.chips.length);
             return;
           } else {
             // chips length < new chips length
@@ -199,7 +200,7 @@ class _BoardWidgetState extends State<BoardWidget>
               _startAppearAnimation(board.chips[i]);
             }
 
-            _changeTo(oldBoard.chips.length);
+            changeTo(oldBoard.chips.length);
             return;
           }
         }
@@ -245,7 +246,7 @@ class _BoardWidgetState extends State<BoardWidget>
 
   void _startAppearAnimation(Chip chip) {
     final duration = Duration(
-      milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_BLINK_HALF),
+      milliseconds: _applyAnimationMultiplier(_animDurationBlinkHalf),
     );
     final curve = Curves.easeIn;
 
@@ -260,15 +261,15 @@ class _BoardWidgetState extends State<BoardWidget>
       });
     });
 
-    _addAnimation(chip, _ANIM_SCALE_TAG, controller);
+    _addAnimation(chip, _animScaleTag, controller);
     controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _ANIM_SCALE_TAG),
+      (_) => _disposeAnimation(chip, _animScaleTag),
     );
   }
 
   void _startColorBackgroundAnimation(Chip chip, {Color? from, Color? to}) {
     final duration = Duration(
-      milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_COLOR_BACKGROUND),
+      milliseconds: _applyAnimationMultiplier(_animDurationColorBackground),
     );
     final curve = Curves.easeIn;
 
@@ -284,9 +285,9 @@ class _BoardWidgetState extends State<BoardWidget>
       });
     });
 
-    _addAnimation(chip, _ANIM_COLOR_BACKGROUND_TAG, controller);
+    _addAnimation(chip, _animColorBackgroundTag, controller);
     controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _ANIM_COLOR_BACKGROUND_TAG),
+      (_) => _disposeAnimation(chip, _animColorBackgroundTag),
     );
   }
 
@@ -312,7 +313,7 @@ class _BoardWidgetState extends State<BoardWidget>
   void _startMoveAnimation(Chip chip, Point<int> point) {
     final controller = AnimationController(
       duration: Duration(
-        milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_MOVE),
+        milliseconds: _applyAnimationMultiplier(_animDurationMove),
       ),
       vsync: this,
     );
@@ -344,19 +345,19 @@ class _BoardWidgetState extends State<BoardWidget>
 
     // Start and dispose the animation
     // after its finish.
-    _addAnimation(chip, _ANIM_MOVE_TAG, controller);
+    _addAnimation(chip, _animMoveTag, controller);
     controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _ANIM_MOVE_TAG),
+      (_) => _disposeAnimation(chip, _animMoveTag),
     );
   }
 
   void _startBlinkAnimation(Chip chip, Point<int> point) {
     final duration = Duration(
-      milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_BLINK_HALF) * 2,
+      milliseconds: _applyAnimationMultiplier(_animDurationBlinkHalf) * 2,
     );
     final curve = Curves.easeInOut;
 
-    void _startScaleAnimation(Chip chip, Point<int> point) {
+    void startScaleAnimation(Chip chip, Point<int> point) {
       final controller = AnimationController(duration: duration, vsync: this);
 
       final target = chips![chip.number];
@@ -368,13 +369,13 @@ class _BoardWidgetState extends State<BoardWidget>
         });
       });
 
-      _addAnimation(chip, _ANIM_SCALE_TAG, controller);
+      _addAnimation(chip, _animScaleTag, controller);
       controller.forward().then<void>(
-        (_) => _disposeAnimation(chip, _ANIM_SCALE_TAG),
+        (_) => _disposeAnimation(chip, _animScaleTag),
       );
     }
 
-    void _startMoveAnimation(Chip chip, Point<int> point) {
+    void startMoveAnimation(Chip chip, Point<int> point) {
       final controller = AnimationController(duration: duration, vsync: this);
 
       final target = chips![chip.number];
@@ -396,20 +397,20 @@ class _BoardWidgetState extends State<BoardWidget>
         }
       });
 
-      _addAnimation(chip, _ANIM_MOVE_TAG, controller);
+      _addAnimation(chip, _animMoveTag, controller);
       controller.forward().then<void>(
-        (_) => _disposeAnimation(chip, _ANIM_MOVE_TAG),
+        (_) => _disposeAnimation(chip, _animMoveTag),
       );
     }
 
-    _startScaleAnimation(chip, point);
-    _startMoveAnimation(chip, point);
+    startScaleAnimation(chip, point);
+    startMoveAnimation(chip, point);
   }
 
   void _startColorOverlayAnimation(Chip chip) {
     final controller = AnimationController(
       duration: Duration(
-        milliseconds: _applyAnimationMultiplier(_ANIM_DURATION_COLOR_OVERLAY),
+        milliseconds: _applyAnimationMultiplier(_animDurationColorOverlay),
       ),
       vsync: this,
     );
@@ -426,9 +427,9 @@ class _BoardWidgetState extends State<BoardWidget>
       });
     });
 
-    _addAnimation(chip, _ANIM_COLOR_OVERLAY_TAG, controller);
+    _addAnimation(chip, _animColorOverlayTag, controller);
     controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _ANIM_COLOR_OVERLAY_TAG),
+      (_) => _disposeAnimation(chip, _animColorOverlayTag),
     );
   }
 
@@ -634,7 +635,7 @@ class _BoardWidgetState extends State<BoardWidget>
         activeChip.y = y;
 
         activeChip.touched = true;
-        activeChip.animations.remove(_ANIM_MOVE_TAG)?.dispose();
+        activeChip.animations.remove(_animMoveTag)?.dispose();
 
         for (int i = 1; i < group.length; i++) {
           final _Chip prev = group[i - 1];
@@ -650,7 +651,7 @@ class _BoardWidgetState extends State<BoardWidget>
               }
 
               next.touched = true;
-              next.animations.remove(_ANIM_MOVE_TAG)?.dispose();
+              next.animations.remove(_animMoveTag)?.dispose();
             }
           } else {
             var dy = chipWidgetSize - (next.y - prev.y).abs() * boardWidgetSize;
@@ -662,7 +663,7 @@ class _BoardWidgetState extends State<BoardWidget>
               }
 
               next.touched = true;
-              next.animations.remove(_ANIM_MOVE_TAG)?.dispose();
+              next.animations.remove(_animMoveTag)?.dispose();
             }
           }
         }
@@ -779,7 +780,7 @@ class _Chip {
 
   Color overlayColor = Colors.white.withValues(alpha: 0.0);
 
-  Map<String, AnimationController> animations = Map();
+  Map<String, AnimationController> animations = {};
 
   Point<int> currentPoint;
 

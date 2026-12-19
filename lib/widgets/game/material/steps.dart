@@ -1,15 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widget shows the current steps counter of
 /// a game.
 class GameStepsWidget extends StatefulWidget {
   final int? steps;
 
-  GameStepsWidget({required this.steps});
+  const GameStepsWidget({super.key, required this.steps});
 
   @override
-  _GameStepsState createState() => _GameStepsState();
+  State<GameStepsWidget> createState() => _GameStepsState();
 }
 
 class _GameStepsState extends State<GameStepsWidget> {

@@ -5,8 +5,7 @@ import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/widgets/about/dialog.dart';
 import 'package:fifteenpuzzle/widgets/game/board.dart';
 import 'package:fifteenpuzzle/widgets/game/material/page.dart';
-import 'package:flutter/material.dart' hide AboutDialog;
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' hide AboutDialog;
 
 Widget createMoreBottomSheet(
   BuildContext context, {
@@ -157,7 +156,7 @@ Widget createMoreBottomSheet(
 
         return Column(
           children: [
-            Container(
+            SizedBox(
               width: width,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
