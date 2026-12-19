@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 /// Widget shows the current steps counter of
 /// a game.
 class GameStepsWidget extends StatefulWidget {
-  final int? steps;
+  final int steps;
 
   const GameStepsWidget({super.key, required this.steps});
 

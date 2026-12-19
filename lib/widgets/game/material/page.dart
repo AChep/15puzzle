@@ -6,7 +6,7 @@ import 'package:fifteenpuzzle/widgets/game/material/control.dart';
 import 'package:fifteenpuzzle/widgets/game/material/sheets.dart';
 import 'package:fifteenpuzzle/widgets/game/material/steps.dart';
 import 'package:fifteenpuzzle/widgets/game/material/stopwatch.dart';
-import 'package:fifteenpuzzle/widgets/game/presenter/main.dart';
+import 'package:fifteenpuzzle/domain/session.dart';
 import 'package:fifteenpuzzle/widgets/icons/app.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -22,12 +22,18 @@ class GameMaterialPage extends StatelessWidget {
 
   final FocusNode _boardFocus = FocusNode();
 
-  GameMaterialPage({super.key});
+  GameMaterialPage({
+    super.key,
+    required this.session,
+    required this.settings,
+    required this.onTap,
+  });
+  final GameSession session;
+  final SettingsController settings;
+  final ValueChanged<Point<int>> onTap;
 
   @override
   Widget build(BuildContext context) {
-    final presenter = GamePresenterWidget.of(context);
-
     final screenSize = MediaQuery.of(context).size;
     final screenWidth =
         MediaQuery.of(context).orientation == Orientation.portrait
@@ -49,12 +55,12 @@ class GameMaterialPage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             GameStopwatchWidget(
-              time: presenter.time,
+              time: session.value.startedAt,
               fontSize: orientation == Orientation.landscape && !isLargeScreen
                   ? 56.0
                   : 72.0,
             ),
-            GameStepsWidget(steps: presenter.steps),
+            GameStepsWidget(steps: session.value.steps),
           ],
         );
 
@@ -134,8 +140,6 @@ class GameMaterialPage extends StatelessWidget {
   }
 
   Widget _buildBoard(BuildContext context) {
-    final presenter = GamePresenterWidget.of(context);
-    final config = ConfigUiContainer.of(context);
     final background = Theme.of(context).brightness == Brightness.dark
         ? Colors.black54
         : Colors.black12;
@@ -181,22 +185,22 @@ class GameMaterialPage extends StatelessWidget {
                     return;
                 }
                 final tapPoint =
-                    presenter.board!.blank + Point(offsetX, offsetY);
+                    session.value.board.blank + Point(offsetX, offsetY);
                 if (tapPoint.x < 0 ||
-                    tapPoint.x >= presenter.board!.size ||
+                    tapPoint.x >= session.value.board.size ||
                     tapPoint.y < 0 ||
-                    tapPoint.y >= presenter.board!.size) {
+                    tapPoint.y >= session.value.board.size) {
                   return;
                 }
 
-                presenter.tap(point: tapPoint);
+                onTap(tapPoint);
               },
               child: BoardWidget(
-                isSpeedRunModeEnabled: config.isSpeedRunModeEnabled,
-                board: presenter.board,
+                isSpeedRunModeEnabled: settings.value.speedRun,
+                board: session.value.board,
                 size: puzzleSize,
                 onTap: (point) {
-                  presenter.tap(point: point);
+                  onTap(point);
                 },
               ),
             );
@@ -207,7 +211,6 @@ class GameMaterialPage extends StatelessWidget {
   }
 
   Widget _buildFab(BuildContext context) {
-    final presenter = GamePresenterWidget.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -220,7 +223,7 @@ class GameMaterialPage extends StatelessWidget {
             shape: CircleBorder(),
             child: InkWell(
               onTap: () {
-                presenter.reset();
+                session.reset();
               },
               customBorder: CircleBorder(),
               child: Icon(Icons.refresh, semanticLabel: "Reset"),
@@ -229,9 +232,9 @@ class GameMaterialPage extends StatelessWidget {
         ),
         const SizedBox(width: 16.0),
         GamePlayStopButton(
-          isPlaying: presenter.isPlaying(),
+          isPlaying: session.value.playing,
           onTap: () {
-            presenter.playStop();
+            session.toggle();
           },
         ),
         const SizedBox(width: 16.0),
@@ -250,11 +253,13 @@ class GameMaterialPage extends StatelessWidget {
                   context: context,
                   isScrollControlled: true,
                   builder: (BuildContext context) {
-                    return createMoreBottomSheet(
-                      context,
-                      call: (size) {
-                        presenter.resize(size);
-                      },
+                    return ListenableBuilder(
+                      listenable: settings,
+                      builder: (context, _) => createMoreBottomSheet(
+                        context,
+                        settings: settings,
+                        call: session.resize,
+                      ),
                     );
                   },
                 );

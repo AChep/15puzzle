@@ -9,11 +9,12 @@ import 'package:material_ui/material_ui.dart' hide AboutDialog;
 
 Widget createMoreBottomSheet(
   BuildContext context, {
-  required Function(int?) call,
+  required ValueChanged<int> call,
+  required SettingsController settings,
 }) {
-  final config = ConfigUiContainer.of(context);
+  final config = settings.value;
 
-  Widget createBoard({int? size}) => Center(
+  Widget createBoard({required int size}) => Center(
     child: Column(
       children: <Widget>[
         Container(
@@ -42,7 +43,7 @@ Widget createMoreBottomSheet(
                   return Semantics(
                     excludeSemantics: true,
                     child: BoardWidget(
-                      board: Board.createNormal(size!),
+                      board: Board.createNormal(size),
                       onTap: null,
                       showNumbers: false,
                       size: puzzleSize,
@@ -88,23 +89,11 @@ Widget createMoreBottomSheet(
           child: Align(
             alignment: Alignment.centerRight,
             child: OutlinedButton(
-              onPressed: () {
-                // Cycle themes like this:
-                // Auto -> Dark -> Light -> Auto ...
-                bool? shouldUseDarkTheme;
-                if (config.useDarkTheme == null) {
-                  shouldUseDarkTheme = true;
-                } else if (config.useDarkTheme == true) {
-                  shouldUseDarkTheme = false;
-                } else {
-                  shouldUseDarkTheme = null;
-                }
-                config.setUseDarkTheme(shouldUseDarkTheme, save: true);
-              },
+              onPressed: settings.cycleTheme,
               child: Text(
-                config.useDarkTheme == null
+                config.dark == null
                     ? 'System theme'
-                    : config.useDarkTheme == true
+                    : config.dark == true
                     ? 'Dark theme'
                     : 'Light theme',
               ),
@@ -140,10 +129,9 @@ Widget createMoreBottomSheet(
       title: const Text('Speed run mode'),
       secondary: const Icon(Icons.timer),
       subtitle: const Text('Reduce animations and switch controls to taps'),
-      value: config.isSpeedRunModeEnabled,
+      value: config.speedRun,
       onChanged: (bool? value) {
-        var shouldEnableSpeedRun = !config.isSpeedRunModeEnabled!;
-        config.setSpeedRunModeEnabled(shouldEnableSpeedRun, save: true);
+        settings.setSpeedRun(value ?? false);
       },
     ),
   ];

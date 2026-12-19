@@ -2,7 +2,7 @@ import 'package:meta/meta.dart';
 
 @immutable
 class Result {
-  final int? steps;
+  final int steps;
   final int time;
   final int size;
 
