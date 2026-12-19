@@ -7,12 +7,14 @@ import 'package:share_plus/share_plus.dart';
 
 class GameVictoryDialog extends StatelessWidget {
   final Result result;
+  final PlayGames? games;
 
   final String Function(int) timeFormatter;
 
   const GameVictoryDialog({
     super.key,
     required this.result,
+    this.games,
     this.timeFormatter = formatElapsedTime,
   });
 
@@ -43,16 +45,17 @@ class GameVictoryDialog extends StatelessWidget {
       ),
     ];
 
-    if (PlayGamesContainer.of(context).isSupported!) {
+    if (games case final service?) {
       actions.insert(
         0,
         TextButton(
           child: Text("Leaderboard"),
-          onPressed: () {
-            final playGames = PlayGamesContainer.of(context);
-            playGames.showLeaderboard(
-              key: PlayGames.getLeaderboardOfSize(result.size),
-            );
+          onPressed: () async {
+            if (!await service.show(result.size) && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Leaderboard unavailable')),
+              );
+            }
           },
         ),
       );

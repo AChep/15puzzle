@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Flutter registers the shared purchase plugin for both variants. -->
+    <uses-permission android:name="com.android.vending.BILLING" tools:node="remove" />
+</manifest>

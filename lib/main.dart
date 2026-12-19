@@ -4,13 +4,14 @@ import 'package:fifteenpuzzle/widgets/game/page.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  runApp(
-    PlayGamesContainer(child: ConfigUiContainer(child: const FifteenApp())),
-  );
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(ConfigUiContainer(child: FifteenApp(games: PlayGames.connect())));
 }
 
 class FifteenApp extends StatelessWidget {
-  const FifteenApp({super.key});
+  const FifteenApp({super.key, this.games});
+
+  final Future<PlayGames?>? games;
 
   ThemeData _theme(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
@@ -40,7 +41,10 @@ class FifteenApp extends StatelessWidget {
         false => ThemeMode.light,
         null => ThemeMode.system,
       },
-      home: GamePage(),
+      home: FutureBuilder<PlayGames?>(
+        future: games,
+        builder: (_, snapshot) => GamePage(games: snapshot.data),
+      ),
     );
   }
 }
