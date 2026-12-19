@@ -15,7 +15,9 @@ assert.equal(version.version + '+' + version.build_number, expected);
 const files = new Set();
 const failures = [];
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_EXECUTABLE || 'google-chrome',
+  ...(process.env.CHROME_EXECUTABLE
+    ? { executablePath: process.env.CHROME_EXECUTABLE }
+    : { channel: 'chrome' }),
   args: ['--disable-background-networking', '--enable-unsafe-swiftshader'],
 });
 
@@ -98,6 +100,9 @@ try {
   const label = 'Game of Fifteen v' + version.version + '-' + version.build_number;
   await fresh.getByText(label).or(fresh.locator('[aria-label*="' + label + '"]')).first().waitFor();
   assert(files.has('version.json'));
+  await button(fresh, 'Join development').click();
+  await fresh.waitForFunction(() => window.opened.length === 1);
+  assert.deepEqual(await fresh.evaluate(() => window.opened), ['https://github.com/AChep/15puzzle']);
   await fresh.context().close();
 
   const fixtures = JSON.parse(read(resolve(project, 'test/fixtures/v2.json')));

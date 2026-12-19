@@ -117,6 +117,7 @@ class _FifteenAppState extends State<FifteenApp> with WidgetsBindingObserver {
       valueListenable: settings,
       builder: (context, config, _) => MaterialApp(
         title: 'Game of Fifteen',
+        debugShowCheckedModeBanner: false,
         theme: _theme(Brightness.light),
         darkTheme: _theme(Brightness.dark),
         themeMode: switch (config.dark) {

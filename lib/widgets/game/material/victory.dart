@@ -93,7 +93,11 @@ class GameVictoryDialog extends StatelessWidget {
 
     return AlertDialog(
       scrollable: true,
-      title: const Text('Congratulations!'),
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text('Congratulations!'),
+      ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

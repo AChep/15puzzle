@@ -19,6 +19,17 @@ class _Store implements GameStore {
 }
 
 void main() {
+  setUpAll(() async {
+    await (FontLoader('ManRope')
+          ..addFont(rootBundle.load('fonts/ManRope/manrope-regular.ttf'))
+          ..addFont(rootBundle.load('fonts/ManRope/manrope-medium.ttf'))
+          ..addFont(rootBundle.load('fonts/ManRope/manrope-bold.ttf')))
+        .load();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  });
+
   testWidgets('tap, keyboard and modal focus preserve slide directions', (
     tester,
   ) async {
@@ -163,9 +174,6 @@ void main() {
   });
 
   testWidgets('all board sizes in light and dark', (tester) async {
-    final font = FontLoader('ManRope')
-      ..addFont(rootBundle.load('fonts/ManRope/manrope-bold.ttf'));
-    await font.load();
     const key = Key('boards');
     await tester.pumpWidget(
       MaterialApp(
@@ -208,5 +216,46 @@ void main() {
     );
     await tester.pumpAndSettle();
     await expectLater(find.byKey(key), matchesGoldenFile('goldens/boards.png'));
+  });
+
+  testWidgets('settings and victory stay readable with enlarged text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const key = Key('screen');
+    final game = Snapshot(
+      Board.fromTiles(3, [1, 2, 3, 4, 5, 6, 7, 0, 8]),
+      startedAt: 1000,
+      steps: 12,
+    );
+    final store = _Store((game: game, settings: (dark: true, speedRun: false)));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: FifteenApp(store: store, now: () => 12345),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byKey(key),
+      matchesGoldenFile('goldens/settings.png'),
+    );
+    await tester.tap(find.text('Dark theme'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('8'));
+    await tester.pumpAndSettle();
+    expect(find.text('Congratulations!'), findsOneWidget);
+    await expectLater(
+      find.byKey(key),
+      matchesGoldenFile('goldens/victory.png'),
+    );
   });
 }
