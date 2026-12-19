@@ -1,36 +1,37 @@
 name: fifteenpuzzle
-adopt-info: fifteenpuzzle
-summary: Game of Fifteen 
+title: Game of Fifteen
+summary: Slide numbered tiles into order on a 3×3, 4×4 or 5×5 board
 description: |
-  The Game of Fifteen (also called 15-puzzle, Gem Puzzle, Boss Puzzle, Mystic
-  Square and many others) is a sliding puzzle that consists of a frame of
-  numbered square tiles in random order with one tile missing.
+  Solve the sliding tile puzzle at your own pace or race the clock.
+  Move tiles with taps, drags or arrow keys and switch on speed run mode
+  for quicker moves.
+license: Apache-2.0
+source-code: https://github.com/AChep/15puzzle
+issues: https://github.com/AChep/15puzzle/issues
+base: core24
 grade: stable
 confinement: strict
-base: core18
+adopt-info: fifteenpuzzle
 
-architectures:
-  - build-on: amd64
-
-slots:
-  # for GtkApplication registration
-  transporter:
-    interface: dbus
-    bus: session
-    name: com.artemchep.fifteenpuzzle
+platforms:
+  amd64:
 
 apps:
   fifteenpuzzle:
-    command: bin/fifteenpuzzle
-    extensions: [flutter-master]
+    command: fifteenpuzzle
+    extensions: [gnome]
 
 parts:
   fifteenpuzzle:
-    source: .
-    plugin: flutter
-    flutter-target: lib/main.dart
-    override-pull: |
-      snapcraftctl pull
-      snapcraftctl set-version $(git describe --tags --abbrev=7)
-    build-packages:
-      - git
+    # Keep the executable beside data/ and lib/ for Flutter's relative lookup.
+    plugin: dump
+    source: build/linux/x64/release/bundle
+    override-build: |
+      test -x fifteenpuzzle
+      test -s lib/libapp.so
+      test -s lib/libflutter_linux_gtk.so
+      test -d data/flutter_assets
+      craftctl default
+      version="$(awk '$1 == "version:" {print $2; exit}' "$CRAFT_PROJECT_DIR/pubspec.yaml")"
+      test -n "$version"
+      craftctl set version="$version"
