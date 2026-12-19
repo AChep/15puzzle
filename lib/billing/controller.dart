@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 const donationIds = {
   'donation_1',
@@ -16,7 +17,11 @@ typedef PurchaseVerifier = Future<bool> Function(PurchaseDetails);
 
 /// Owns the store subscription even when the donation dialog is closed.
 class BillingController extends ChangeNotifier {
-  BillingController(this._store, this._verify) {
+  BillingController(
+    this._store,
+    this._verify, {
+    InAppPurchaseAndroidPlatformAddition? android,
+  }) {
     _subscription = _store.purchaseStream.listen(
       _enqueue,
       onError: (Object _) {
@@ -24,8 +29,15 @@ class BillingController extends ChangeNotifier {
         _report('Store connection lost. Try restoring your purchases.');
       },
     );
+    if (android != null) {
+      void recover() => unawaited(_recover(android));
+      _lifecycle = AppLifecycleListener(onResume: recover);
+      recover();
+    }
   }
 
+  AppLifecycleListener? _lifecycle;
+  bool _recovering = false;
   final InAppPurchase _store;
   final PurchaseVerifier _verify;
   late final StreamSubscription<List<PurchaseDetails>> _subscription;
@@ -104,6 +116,29 @@ class BillingController extends ChangeNotifier {
     }
   }
 
+  // A payment can finish while the app is closed. Query Play directly because
+  // restorePurchases labels even pending Android payments as restored.
+  Future<void> _recover(InAppPurchaseAndroidPlatformAddition android) async {
+    if (_recovering || _restoring || _disposed) return;
+    _recovering = true;
+    try {
+      if (!await _store.isAvailable() || _disposed) return;
+      final history = await android.queryPastPurchases();
+      if (_disposed || history.error != null) return;
+      _enqueue([
+        for (final purchase in history.pastPurchases)
+          if (purchase.status == PurchaseStatus.purchased &&
+              purchase.pendingCompletePurchase &&
+              donationIds.contains(purchase.productID))
+            purchase,
+      ]);
+    } on Exception {
+      // Retry silently on the next resume. Manual restore remains available.
+    } finally {
+      _recovering = false;
+    }
+  }
+
   Future<void> restore() async {
     if (_disposed || busy) return;
     _restoring = true;
@@ -174,10 +209,7 @@ class BillingController extends ChangeNotifier {
       transaction,
       purchase.pendingCompletePurchase,
     );
-    if (_completed.contains(key)) {
-      _report('Purchase already verified.');
-      return;
-    }
+    if (_completed.contains(key)) return;
 
     _pending.add(id);
     _report('Verifying purchase…');
@@ -209,6 +241,7 @@ class BillingController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _lifecycle?.dispose();
     unawaited(_subscription.cancel());
     super.dispose();
   }

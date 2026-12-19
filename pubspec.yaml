@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   http: ^1.7.0
   in_app_purchase: ^3.3.2
+  in_app_purchase_android: ^0.5.5
   material_ui: ^1.14.0
   meta: ^1.17.0
   package_info_plus: ^10.2.2

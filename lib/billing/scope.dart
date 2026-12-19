@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import 'controller.dart';
 import 'verification.dart';
@@ -24,17 +25,23 @@ class _BillingScopeState extends State<BillingScope> {
 
   static BillingController? _connect() {
     if (kIsWeb) return null;
-    final supported =
-        defaultTargetPlatform == TargetPlatform.iOS ||
-        (defaultTargetPlatform == TargetPlatform.android &&
-            appFlavor == 'playstore');
-    if (!supported) return null;
+    final playStore =
+        defaultTargetPlatform == TargetPlatform.android &&
+        appFlavor == 'playstore';
+    if (!playStore && defaultTargetPlatform != TargetPlatform.iOS) return null;
     final verify = purchaseVerifier(
       const String.fromEnvironment('PURCHASE_VERIFICATION_URL'),
     );
     if (verify == null) return null;
     try {
-      return BillingController(InAppPurchase.instance, verify);
+      final store = InAppPurchase.instance;
+      return BillingController(
+        store,
+        verify,
+        android: playStore
+            ? store.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+            : null,
+      );
     } on Exception {
       // A store plugin failure should not prevent starting an offline game.
       return null;
