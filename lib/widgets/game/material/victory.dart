@@ -3,6 +3,7 @@ import 'package:fifteenpuzzle/links.dart';
 import 'package:fifteenpuzzle/play_games.dart';
 import 'package:fifteenpuzzle/widgets/game/format.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 class GameVictoryDialog extends StatelessWidget {
@@ -24,15 +25,41 @@ class GameVictoryDialog extends StatelessWidget {
     final actions = <Widget>[
       TextButton(
         child: Text("Share"),
-        onPressed: () {
+        onPressed: () async {
           final box = context.findRenderObject() as RenderBox;
-          SharePlus.instance.share(
-            ShareParams(
-              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
-              text:
-                  "I have solved the Game of Fifteen's "
-                  "${result.size}x${result.size} puzzle in $timeFormatted "
-                  "with just ${result.steps} steps! Check it out: $urlRepository",
+          final text =
+              "I solved the ${result.size}×${result.size} puzzle in $timeFormatted "
+              "with ${result.steps} steps! $urlRepository";
+          try {
+            final shared = await SharePlus.instance.share(
+              ShareParams(
+                sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+                text: text,
+              ),
+            );
+            if (shared.status != ShareResultStatus.unavailable) return;
+          } on Exception {
+            // Some browsers and desktop environments lack a share target.
+          }
+          if (!context.mounted) return;
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Share result'),
+              content: SelectableText(text),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Close'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: text));
+                    if (context.mounted) Navigator.pop(context);
+                  },
+                  child: const Text('Copy'),
+                ),
+              ],
             ),
           );
         },
@@ -62,48 +89,20 @@ class GameVictoryDialog extends StatelessWidget {
     }
 
     return AlertDialog(
-      title: Center(
-        child: Text(
-          "Congratulations!",
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ),
+      scrollable: true,
+      title: const Text('Congratulations!'),
       content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            "You've successfuly completed the ${result.size}x${result.size} puzzle",
-          ),
+        children: [
+          Text('You solved the ${result.size}×${result.size} puzzle.'),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text('Time:', style: Theme.of(context).textTheme.bodySmall),
-                  Text(
-                    timeFormatted,
-                    style: Theme.of(context).textTheme.displaySmall!.copyWith(
-                      color: Theme.of(context).textTheme.bodyLarge!.color,
-                    ),
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text('Steps:', style: Theme.of(context).textTheme.bodySmall),
-                  Text(
-                    '${result.steps}',
-                    style: Theme.of(context).textTheme.displaySmall!.copyWith(
-                      color: Theme.of(context).textTheme.bodyLarge!.color,
-                    ),
-                  ),
-                ],
-              ),
+          Wrap(
+            spacing: 32,
+            runSpacing: 12,
+            children: [
+              _stat(context, 'Time', timeFormatted),
+              _stat(context, 'Steps', '${result.steps}'),
             ],
           ),
         ],
@@ -111,4 +110,16 @@ class GameVictoryDialog extends StatelessWidget {
       actions: actions,
     );
   }
+
+  Widget _stat(BuildContext context, String name, String value) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(name, style: Theme.of(context).textTheme.bodySmall),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(value, style: Theme.of(context).textTheme.headlineMedium),
+      ),
+    ],
+  );
 }

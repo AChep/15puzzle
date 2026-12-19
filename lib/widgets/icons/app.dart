@@ -16,12 +16,16 @@ class AppIcon extends StatelessWidget {
         child: Material(
           shape: CircleBorder(),
           elevation: 4.0,
-          color: Theme.of(context).primaryColor,
+          color: Colors.blue,
           child: Center(
             child: Text(
               '15',
-              style: Theme.of(context).primaryTextTheme.bodyLarge!
-                  .copyWith(fontWeight: FontWeight.bold, fontSize: 14.0),
+              textScaler: TextScaler.noScaling,
+              style: Theme.of(context).primaryTextTheme.bodyLarge!.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 14.0,
+              ),
             ),
           ),
         ),

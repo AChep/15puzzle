@@ -93,6 +93,12 @@ class _FifteenAppState extends State<FifteenApp> with WidgetsBindingObserver {
     ).copyWith(secondary: Colors.amberAccent, onSecondary: Colors.black);
     return ThemeData(
       colorScheme: scheme,
+      scaffoldBackgroundColor: brightness == Brightness.dark
+          ? const Color(0xff121212)
+          : const Color(0xfffafafa),
+      cardColor: brightness == Brightness.dark
+          ? const Color(0xff303030)
+          : Colors.white,
       fontFamily: 'ManRope',
       dialogTheme: const DialogThemeData(
         shape: RoundedRectangleBorder(

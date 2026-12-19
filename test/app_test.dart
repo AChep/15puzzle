@@ -42,12 +42,45 @@ void main() {
     app.main();
     await tester.pumpAndSettle();
     expect(find.text('15'), findsWidgets);
-    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Speed run mode'), findsOneWidget);
     expect(find.bySemanticsLabel('Donations'), findsNothing);
-    await tester.tap(find.bySemanticsLabel('Info'));
+    await tester.tap(find.byTooltip('Info'));
     await tester.pumpAndSettle();
     expect(find.text('Join development'), findsOneWidget);
+  });
+
+  testWidgets('responsive layout, large text and theme cycling', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    SharedPreferences.setMockInitialValues({});
+    app.main();
+    for (final size in const [
+      Size(320, 568),
+      Size(568, 320),
+      Size(1000, 720),
+      Size(280, 400),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Play').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    for (final label in ['System theme', 'Dark theme', 'Light theme']) {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('System theme'), findsOneWidget);
+    await tester.ensureVisible(find.text('5x5'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

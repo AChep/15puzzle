@@ -1,112 +1,39 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
-/// Widget that can start / stop
-/// a game.
-class GamePlayStopButton extends StatefulWidget {
+class GamePlayStopButton extends StatelessWidget {
+  const GamePlayStopButton({
+    super.key,
+    required this.isPlaying,
+    required this.onTap,
+  });
+
   final bool isPlaying;
-
-  final Function()? onTap;
-
-  const GamePlayStopButton({super.key, required this.isPlaying, this.onTap});
-
-  @override
-  State<GamePlayStopButton> createState() => _GamePlayStopButtonState();
-}
-
-class _GamePlayStopButtonState extends State<GamePlayStopButton>
-    with TickerProviderStateMixin {
-  late AnimationController controller;
-  late Animation<double> animation;
-
-  @override
-  void initState() {
-    controller = AnimationController(
-      duration: const Duration(milliseconds: 140),
-      vsync: this,
-    );
-    animation = CurvedAnimation(parent: controller, curve: Curves.easeInOut);
-    animation.addListener(() => setState(() {}));
-
-    super.initState();
-
-    // Don't play the initial animation.
-    final isPlaying = widget.isPlaying;
-    controller.value = isPlaying ? 1.0 : 0.0;
-  }
-
-  @override
-  void didUpdateWidget(GamePlayStopButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final wasPlaying = oldWidget.isPlaying;
-    final isPlaying = widget.isPlaying;
-    if (isPlaying != wasPlaying) {
-      _performSetIsPlaying(isPlaying);
-    }
-  }
-
-  void _performSetIsPlaying(bool isPlaying) {
-    if (isPlaying) {
-      controller.forward();
-    } else {
-      controller.reverse();
-    }
-  }
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final animRatioPlay = _range(1.0 - animation.value, begin: 0.0, end: 1.0);
-    final animRatioStop = _range(animation.value, begin: 0.0, end: 1.0);
-
-    // Calculate the background color of the FAB.
-    final backgroundColorAccent = theme.colorScheme.secondary.withValues(
-      alpha: animRatioPlay,
-    );
-    final backgroundColorCard = theme.cardColor.withValues(
-      alpha: animRatioStop,
-    );
-    final backgroundColor = Color.alphaBlend(
-      backgroundColorAccent,
-      backgroundColorCard,
-    );
-
+    final colors = Theme.of(context).colorScheme;
     return FloatingActionButton(
-      backgroundColor: backgroundColor,
-      tooltip: widget.isPlaying ? "Stop" : "Play",
-      onPressed: () => widget.onTap?.call(),
-      child: Stack(
-        children: <Widget>[
-          Opacity(
-            opacity: animRatioPlay,
-            child: Transform.rotate(
-              angle: animation.value * pi / 2.0,
-              child: Icon(
-                Icons.play_arrow,
-                color: theme.colorScheme.onSecondary,
-              ),
-            ),
-          ),
-          Opacity(
-            opacity: animRatioStop,
-            child: Transform.rotate(
-              angle: animation.value * pi / 2.0,
-              child: Icon(Icons.stop, color: theme.iconTheme.color),
-            ),
-          ),
-        ],
+      shape: const CircleBorder(),
+      tooltip: isPlaying ? 'Stop' : 'Play',
+      onPressed: onTap,
+      backgroundColor: isPlaying
+          ? colors.surfaceContainerHighest
+          : colors.secondary,
+      foregroundColor: isPlaying ? colors.onSurface : colors.onSecondary,
+      child: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        transitionBuilder: (child, animation) => RotationTransition(
+          turns: Tween<double>(begin: -.25, end: 0).animate(animation),
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+        child: Icon(
+          isPlaying ? Icons.stop : Icons.play_arrow,
+          key: ValueKey(isPlaying),
+        ),
       ),
     );
-  }
-
-  double _range(double v, {required double begin, required double end}) =>
-      max(min(v, end), begin);
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
   }
 }

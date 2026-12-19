@@ -27,8 +27,8 @@ class AboutDialog extends StatelessWidget {
         const SizedBox(height: 8),
         horizontalPadding(
           const Text(
-            'You can compete with your friends online. '
-            'The complexity of puzzles is similar from game to game.',
+            'Line up the numbered tiles with the blank at the bottom right. '
+            'Tap, drag or use the arrow keys to move tiles.',
           ),
         ),
         const SizedBox(height: 24),
@@ -58,7 +58,7 @@ class AboutDialog extends StatelessWidget {
               final buildNumber = snapshot.data!.buildNumber;
               text = 'Game of Fifteen v$buildVersion-$buildNumber';
             } else {
-              text = 'Game of Fifteen, web version';
+              text = 'Game of Fifteen';
             }
             return horizontalPadding(
               Semantics(

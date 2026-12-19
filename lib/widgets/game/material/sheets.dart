@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart' hide AboutDialog;
 Widget createMoreBottomSheet(
   BuildContext context, {
   required ValueChanged<int> call,
+  required int currentSize,
   required SettingsController settings,
 }) {
   final config = settings.value;
@@ -26,9 +27,17 @@ Widget createMoreBottomSheet(
             color: Theme.of(context).brightness == Brightness.dark
                 ? Colors.black54
                 : Colors.black12,
-            borderRadius: BorderRadius.circular(8.0),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              width: 2,
+              color: currentSize == size
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
+            ),
           ),
           child: Semantics(
+            button: true,
+            selected: currentSize == size,
             label: '${size}x$size',
             child: InkWell(
               onTap: () {
@@ -60,7 +69,10 @@ Widget createMoreBottomSheet(
           excludeSemantics: true,
           child: Align(
             alignment: Alignment.center,
-            child: Text('${size}x$size'),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('${size}x$size'),
+            ),
           ),
         ),
       ],
@@ -76,7 +88,8 @@ Widget createMoreBottomSheet(
       children: <Widget>[
         SizedBox(width: 4),
         IconButton(
-          icon: const Icon(Icons.info_outline, semanticLabel: "Info"),
+          tooltip: 'Info',
+          icon: const Icon(Icons.info_outline),
           onPressed: () {
             Navigator.of(context).pop();
             showDialog(
@@ -139,9 +152,8 @@ Widget createMoreBottomSheet(
     ),
     SizedBox(height: 16),
     CheckboxListTile(
-      dense: true,
       title: const Text('Speed run mode'),
-      secondary: const Icon(Icons.timer),
+
       subtitle: const Text('Reduce animations and switch controls to taps'),
       value: config.speedRun,
       onChanged: (bool? value) {
@@ -150,26 +162,32 @@ Widget createMoreBottomSheet(
     ),
   ];
 
-  return SingleChildScrollView(
-    scrollDirection: Axis.vertical,
-    child: LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final width = min(constraints.maxWidth, GameMaterialPage.kMaxBoardSize);
+  return SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.vertical,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final width = min(
+            constraints.maxWidth,
+            GameMaterialPage.kMaxBoardSize,
+          );
 
-        return Column(
-          children: [
-            SizedBox(
-              width: width,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: items,
+          return Column(
+            children: [
+              SizedBox(
+                width: width,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: items,
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     ),
   );
 }
