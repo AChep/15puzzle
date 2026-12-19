@@ -50,8 +50,8 @@ class AboutDialog extends StatelessWidget {
           builder: (BuildContext context, AsyncSnapshot<PackageInfo> snapshot) {
             String text;
             if (snapshot.data != null) {
-              final buildVersion = snapshot.data.version;
-              final buildNumber = snapshot.data.buildNumber;
+              final buildVersion = snapshot.data!.version;
+              final buildNumber = snapshot.data!.buildNumber;
               text = 'Game of Fifteen v' + buildVersion + "-" + buildNumber;
             } else {
               text = 'Game of Fifteen, web version';

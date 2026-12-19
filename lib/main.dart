@@ -29,7 +29,7 @@ void main() {
 /// a supported platform (iOS for macOS, Android for Linux and Windows).
 /// Otherwise, do nothing.
 void _setTargetPlatformForDesktop() {
-  TargetPlatform targetPlatform;
+  TargetPlatform? targetPlatform;
   if (platformCheck(() => Platform.isMacOS)) {
     targetPlatform = TargetPlatform.iOS;
   } else if (platformCheck(() => Platform.isLinux || Platform.isWindows)) {
@@ -53,11 +53,11 @@ class MyApp extends StatelessWidget {
 abstract class _MyPlatformApp extends StatelessWidget {
   final String title;
 
-  _MyPlatformApp({@required this.title});
+  _MyPlatformApp({required this.title});
 }
 
 class _MyMaterialApp extends _MyPlatformApp {
-  _MyMaterialApp({@required String title}) : super(title: title);
+  _MyMaterialApp({required String title}) : super(title: title);
 
   @override
   Widget build(BuildContext context) {
@@ -107,14 +107,14 @@ class _MyMaterialApp extends _MyPlatformApp {
       theme: lightTheme,
       home: Builder(
         builder: (context) {
-          bool useDarkTheme;
+          bool? useDarkTheme;
           if (ui.useDarkTheme == null) {
             var platformBrightness = MediaQuery.of(context).platformBrightness;
             useDarkTheme = platformBrightness == Brightness.dark;
           } else {
             useDarkTheme = ui.useDarkTheme;
           }
-          final overlay = useDarkTheme
+          final overlay = useDarkTheme!
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark;
           SystemChrome.setSystemUIOverlayStyle(
@@ -130,7 +130,7 @@ class _MyMaterialApp extends _MyPlatformApp {
 }
 
 class _MyCupertinoApp extends _MyPlatformApp {
-  _MyCupertinoApp({@required String title}) : super(title: title);
+  _MyCupertinoApp({required String title}) : super(title: title);
 
   @override
   Widget build(BuildContext context) {

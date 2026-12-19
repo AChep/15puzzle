@@ -26,13 +26,13 @@ void main() {
       await tester.pumpAndSettle();
       final state = tester
           .state<GamePresenterWidgetState>(find.byType(GamePresenterWidget));
-      expect(state.board.blank, Point(0, size - 1));
+      expect(state.board!.blank, Point(0, size - 1));
       expect(state.steps, timed ? 7 : 0);
       expect(state.time, timed ? 1650000000000 : 0);
       state.tap(point: const Point(1, 0));
       expect(state.steps, timed ? 8 : 0);
       state.tap(point: Point(size - 1, size - 1));
-      expect(state.board.isSolved(), isTrue);
+      expect(state.board!.isSolved(), isTrue);
       expect(state.isPlaying(), isFalse);
       expect(results, hasLength(timed ? 1 : 0));
       if (timed) {
@@ -41,7 +41,7 @@ void main() {
       }
       state.tap(point: Point(0, size - 1));
       state.reset();
-      expect(state.board.isSolved(), isTrue);
+      expect(state.board!.isSolved(), isTrue);
       expect(state.isPlaying(), isFalse);
       state.play();
       state.reset();
@@ -52,7 +52,7 @@ void main() {
       state.play();
       state.resize(3);
       expect(state.isPlaying(), isFalse);
-      expect(state.board.size, 3);
+      expect(state.board!.size, 3);
       expect(results, hasLength(timed ? 1 : 0));
     });
   }

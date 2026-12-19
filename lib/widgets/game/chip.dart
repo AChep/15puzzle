@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart' hide Chip;
 
 class ChipWidget extends StatelessWidget {
-  final String text;
+  final String? text;
 
-  final Function onPressed;
+  final Function? onPressed;
 
   final Color overlayColor;
 
@@ -18,8 +18,8 @@ class ChipWidget extends StatelessWidget {
     this.overlayColor,
     this.backgroundColor,
     this.fontSize, {
-    @required this.onPressed,
-    @required this.size,
+    required this.onPressed,
+    required this.size,
   });
 
   @override
@@ -43,12 +43,12 @@ class ChipWidget extends StatelessWidget {
           color: color,
           elevation: 1,
           child: InkWell(
-            onTap: onPressed,
+            onTap: onPressed as void Function()?,
             customBorder: shape,
             child: text != null
                 ? Center(
                     child: Text(
-                      text,
+                      text!,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: fontSize,

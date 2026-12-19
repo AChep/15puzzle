@@ -9,15 +9,15 @@ import 'package:flutter/widgets.dart';
 /// Widget shows the current time of
 /// a game.
 class GameStopwatchWidget extends StatefulWidget {
-  final int time;
+  final int? time;
 
   final String Function(int) timeFormatter;
 
   final double fontSize;
 
   GameStopwatchWidget({
-    @required this.time,
-    @required this.fontSize,
+    required this.time,
+    required this.fontSize,
     this.timeFormatter: formatElapsedTime,
   });
 
@@ -27,10 +27,10 @@ class GameStopwatchWidget extends StatefulWidget {
 
 class _GameStopwatchWidgetState extends State<GameStopwatchWidget>
     with SingleTickerProviderStateMixin {
-  AnimationController controller;
-  Animation<double> animation;
+  late AnimationController controller;
+  late Animation<double> animation;
 
-  Timer timer;
+  Timer? timer;
 
   @override
   void initState() {
@@ -83,10 +83,11 @@ class _GameStopwatchWidgetState extends State<GameStopwatchWidget>
   @override
   Widget build(BuildContext context) {
     final time = widget.time != 0
-        ? DateTime.now().millisecondsSinceEpoch - widget.time
+        ? DateTime.now().millisecondsSinceEpoch - widget.time!
         : 0;
     final timeStr = widget.timeFormatter(time);
-    final timeStrAtStartOfMinute = widget.timeFormatter(time - time % (1000 * 60));
+    final timeStrAtStartOfMinute =
+        widget.timeFormatter(time - time % (1000 * 60));
 
     return AnimatedBuilder(
       animation: animation,
@@ -107,9 +108,9 @@ class _GameStopwatchWidgetState extends State<GameStopwatchWidget>
               timeStrAtStartOfMinute,
               timeStr,
               maxLines: 1,
-              style: Theme.of(context).textTheme.headline5.copyWith(
+              style: Theme.of(context).textTheme.headline5!.copyWith(
                     fontSize: widget.fontSize,
-                    color: Theme.of(context).textTheme.headline6.color,
+                    color: Theme.of(context).textTheme.headline6!.color,
                   ),
             ),
           ),

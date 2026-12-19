@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppIcon extends StatelessWidget {
-  final double size;
+  final double? size;
 
   const AppIcon({this.size}) : super();
 
@@ -20,7 +20,7 @@ class AppIcon extends StatelessWidget {
           child: Center(
             child: Text(
               '15',
-              style: Theme.of(context).primaryTextTheme.bodyText1.copyWith(
+              style: Theme.of(context).primaryTextTheme.bodyText1!.copyWith(
                     fontWeight: FontWeight.bold,
                     fontSize: 14.0,
                   ),

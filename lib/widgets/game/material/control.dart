@@ -8,10 +8,10 @@ import 'package:flutter/widgets.dart';
 class GamePlayStopButton extends StatefulWidget {
   final bool isPlaying;
 
-  final Function() onTap;
+  final Function()? onTap;
 
   GamePlayStopButton({
-    @required this.isPlaying,
+    required this.isPlaying,
     this.onTap,
   });
 
@@ -21,8 +21,8 @@ class GamePlayStopButton extends StatefulWidget {
 
 class _GamePlayStopButtonState extends State<GamePlayStopButton>
     with TickerProviderStateMixin {
-  AnimationController controller;
-  Animation<double> animation;
+  late AnimationController controller;
+  late Animation<double> animation;
 
   @override
   void initState() {
@@ -105,7 +105,7 @@ class _GamePlayStopButtonState extends State<GamePlayStopButton>
     );
   }
 
-  double _range(double v, {@required double begin, @required double end}) =>
+  double _range(double v, {required double begin, required double end}) =>
       max(min(v, end), begin);
 
   @override

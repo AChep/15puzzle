@@ -14,7 +14,7 @@ abstract class DeserializableHelper<T> {
 }
 
 abstract class SerializeOutput {
-  void writeInt(int value);
+  void writeInt(int? value);
 
   void writeString(String value);
 
@@ -22,9 +22,9 @@ abstract class SerializeOutput {
 }
 
 abstract class SerializeInput {
-  int readInt();
+  int? readInt();
 
-  String readString();
+  String? readString();
 
   T readDeserializable<T>(DeserializableHelper<T> helper);
 }
@@ -34,23 +34,23 @@ const _DIVIDER = "_";
 class SharedPrefSerializeOutput extends SerializeOutput {
   final String key;
 
-  final SharedPreferences prefs;
+  final SharedPreferences? prefs;
 
   int counter = 0;
 
-  SharedPrefSerializeOutput({@required this.key, this.prefs});
+  SharedPrefSerializeOutput({required this.key, this.prefs});
 
   @override
-  void writeInt(int value) {
+  void writeInt(int? value) {
     write((prefs, key) {
-      prefs.setInt(key, value);
+      prefs!.setInt(key, value!);
     });
   }
 
   @override
   void writeString(String value) {
     write((prefs, key) {
-      prefs.setString(key, value);
+      prefs!.setString(key, value);
     });
   }
 
@@ -66,7 +66,7 @@ class SharedPrefSerializeOutput extends SerializeOutput {
     });
   }
 
-  void write(Function(SharedPreferences, String) block) {
+  void write(Function(SharedPreferences?, String) block) {
     final key = this.key + counter.toString();
     counter++;
 
@@ -77,17 +77,17 @@ class SharedPrefSerializeOutput extends SerializeOutput {
 class SharedPrefSerializeInput extends SerializeInput {
   final String key;
 
-  final SharedPreferences prefs;
+  final SharedPreferences? prefs;
 
   int counter = 0;
 
-  SharedPrefSerializeInput({@required this.key, this.prefs});
+  SharedPrefSerializeInput({required this.key, this.prefs});
 
   @override
-  int readInt() => read((prefs, key) => prefs.getInt(key));
+  int? readInt() => read((prefs, key) => prefs!.getInt(key));
 
   @override
-  String readString() => read((prefs, key) => prefs.getString(key));
+  String? readString() => read((prefs, key) => prefs!.getString(key));
 
   @override
   T readDeserializable<T>(DeserializableHelper<T> helper) {
@@ -101,7 +101,7 @@ class SharedPrefSerializeInput extends SerializeInput {
     });
   }
 
-  T read<T>(T Function(SharedPreferences, String) block) {
+  T read<T>(T Function(SharedPreferences?, String) block) {
     final key = this.key + counter.toString();
     counter++;
 
@@ -119,7 +119,7 @@ class MapSerializeOutput extends SerializeOutput {
   MapSerializeOutput({this.key = "", map}) : this.map = map ?? Map();
 
   @override
-  void writeInt(int value) {
+  void writeInt(int? value) {
     write((key) {
       map[key] = value;
     });
@@ -133,14 +133,14 @@ class MapSerializeOutput extends SerializeOutput {
   }
 
   @override
-  void writeSerializable(Serializable value) {
+  void writeSerializable(Serializable? value) {
     write((key) {
       final worker = MapSerializeOutput(
         key: key + _DIVIDER,
         map: map,
       );
 
-      value.serialize(worker);
+      value!.serialize(worker);
     });
   }
 
@@ -157,17 +157,17 @@ class MapSerializeOutput extends SerializeOutput {
 class MapSerializeInput extends SerializeInput {
   final String key;
 
-  final Map<String, dynamic> map;
+  final Map<String, dynamic>? map;
 
   int counter = 0;
 
-  MapSerializeInput({this.key = "", @required this.map});
+  MapSerializeInput({this.key = "", required this.map});
 
   @override
-  int readInt() => read((key) => map[key]);
+  int? readInt() => read((key) => map![key]);
 
   @override
-  String readString() => read((key) => map[key]);
+  String? readString() => read((key) => map![key]);
 
   @override
   T readDeserializable<T>(DeserializableHelper<T> helper) {

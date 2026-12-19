@@ -14,14 +14,13 @@ abstract class Game {
   /// a given amount of times.
   Board shuffle(Board board, {int amount = 300});
 
-  Board tap(Board board, {@required Point<int> point});
+  Board tap(Board board, {required Point<int> point});
 
-  Point<int> findChipPositionAfterTap(Board board,
-      {@required Point<int> point});
+  Point<int> findChipPositionAfterTap(Board board, {required Point<int> point});
 
   /// Returns the chips that are free to move,
   /// including a chip at the point.
-  Iterable<Chip> findChips(Board board, {@required Point<int> point});
+  Iterable<Chip> findChips(Board board, {required Point<int> point});
 }
 
 class _GameImpl implements Game {
@@ -77,7 +76,7 @@ class _GameImpl implements Game {
   Board shuffle(Board board, {int amount = 300}) {
     final random = Random();
 
-    List<List<Chip>> matrix = List.generate(board.size, (i) {
+    List<List<Chip?>> matrix = List.generate(board.size, (i) {
       return List.generate(board.size, (j) {
         return null;
       });
@@ -140,7 +139,7 @@ class _GameImpl implements Game {
   }
 
   @override
-  Board tap(Board board, {Point<int> point}) {
+  Board tap(Board board, {required Point<int> point}) {
     final p = findChipPositionAfterTap(board, point: point);
     if (p == point) {
       return board;
@@ -159,7 +158,8 @@ class _GameImpl implements Game {
   }
 
   @override
-  Point<int> findChipPositionAfterTap(Board board, {Point<int> point}) {
+  Point<int> findChipPositionAfterTap(Board board,
+      {required Point<int> point}) {
     int dx;
     int dy;
     if (point.x == board.blank.x) {
@@ -176,7 +176,7 @@ class _GameImpl implements Game {
   }
 
   @override
-  Iterable<Chip> findChips(Board board, {Point<int> point}) {
+  Iterable<Chip> findChips(Board board, {required Point<int> point}) {
     if (point.x == board.blank.x) {
       int start;
       int end;

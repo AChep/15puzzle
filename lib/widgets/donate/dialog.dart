@@ -22,7 +22,7 @@ const List<String> _kProductIds = <String>[
 class _DonateDialogState extends State<DonateDialog> {
   final InAppPurchaseConnection _connection = InAppPurchaseConnection.instance;
 
-  StreamSubscription<List<PurchaseDetails>> _subscription;
+  late StreamSubscription<List<PurchaseDetails>> _subscription;
 
   List<String> _notFoundIds = [];
   List<ProductDetails> _products = [];
@@ -41,7 +41,7 @@ class _DonateDialogState extends State<DonateDialog> {
       _subscription.cancel();
     }, onError: (error) {
       // handle error here.
-    });
+    }) as StreamSubscription<List<PurchaseDetails>>;
     initStoreInfo();
     super.initState();
   }
@@ -182,7 +182,7 @@ class _DonateDialogState extends State<DonateDialog> {
     }));
     productList.addAll(_products.map(
       (ProductDetails productDetails) {
-        PurchaseDetails previousPurchase = purchases[productDetails.id];
+        PurchaseDetails? previousPurchase = purchases[productDetails.id];
         String title = productDetails.title;
         int titleIndex = title.indexOf('(');
         if (titleIndex != -1) {
@@ -198,14 +198,8 @@ class _DonateDialogState extends State<DonateDialog> {
             ),
             trailing: previousPurchase != null
                 ? Icon(Icons.check)
-                : FlatButton(
-                    shape: const RoundedRectangleBorder(
-                      borderRadius:
-                          const BorderRadius.all(const Radius.circular(16.0)),
-                    ),
+                : TextButton(
                     child: Text(productDetails.price),
-                    color: Colors.green[800],
-                    textColor: Colors.white,
                     onPressed: () {
                       PurchaseParam purchaseParam = PurchaseParam(
                         productDetails: productDetails,
@@ -238,7 +232,7 @@ class _DonateDialogState extends State<DonateDialog> {
     });
   }
 
-  void handleError(IAPError error) {
+  void handleError(IAPError? error) {
     setState(() {
       _purchasePending = false;
     });

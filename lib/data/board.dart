@@ -50,13 +50,13 @@ class Board extends Serializable {
   }
 }
 
-class BoardDeserializableFactory extends DeserializableHelper<Board> {
+class BoardDeserializableFactory extends DeserializableHelper<Board?> {
   const BoardDeserializableFactory() : super();
 
   @override
-  Board deserialize(SerializeInput input) {
+  Board? deserialize(SerializeInput input) {
     final size = input.readInt();
-    if (size == null) {
+    if (size == null || size < 3 || size > 5) {
       return null;
     }
 
@@ -68,7 +68,7 @@ class BoardDeserializableFactory extends DeserializableHelper<Board> {
       return null;
     }
 
-    final chips = List<Chip>();
+    final chips = <Chip>[];
     final length = size * size - 1;
     for (var i = 0; i < length; i++) {
       final chip = input.readDeserializable(chipFactory);

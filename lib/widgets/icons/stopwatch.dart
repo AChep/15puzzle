@@ -7,12 +7,12 @@ class StopwatchIcon extends StatelessWidget {
 
   final int millis;
 
-  final Color color;
+  final Color? color;
 
   StopwatchIcon({
-    @required this.size,
-    @required this.millis,
-    @required this.color,
+    required this.size,
+    required this.millis,
+    required this.color,
   });
 
   @override
@@ -21,7 +21,7 @@ class StopwatchIcon extends StatelessWidget {
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _StopwatchPainter(millis, color),
+        painter: _StopwatchPainter(millis, color!),
       ),
     );
   }

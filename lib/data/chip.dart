@@ -39,6 +39,7 @@ class ChipDeserializableFactory extends DeserializableHelper<Chip> {
     final pd = PointDeserializableFactory();
 
     final number = input.readInt();
+    if (number == null) throw const FormatException("Missing tile number");
     final targetPoint = input.readDeserializable(pd);
     final currentPoint = input.readDeserializable(pd);
     return Chip(number, targetPoint, currentPoint);

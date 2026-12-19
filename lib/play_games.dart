@@ -12,8 +12,8 @@ const _LEADERBOARD_5x5 = 'CgkI25T8-IoFEAIQBw';
 class PlayGames {
   /// Returns the key to a leaderboard
   /// of a puzzle
-  static String getLeaderboardOfSize(int size) {
-    String id;
+  static String? getLeaderboardOfSize(int size) {
+    String? id;
     if (size == 3) {
       id = _LEADERBOARD_3x3;
     } else if (size == 4) {
@@ -29,11 +29,11 @@ class PlayGames {
 class PlayGamesContainer extends StatefulWidget {
   final Widget child;
 
-  PlayGamesContainer({@required this.child});
+  PlayGamesContainer({required this.child});
 
   static _PlayGamesContainerState of(BuildContext context) {
     return context
-        .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()
+        .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()!
         .data;
   }
 
@@ -45,7 +45,7 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
   static const playGames =
       const MethodChannel('com.artemchep.flutter/google_play_games');
 
-  bool isSupported = false;
+  bool? isSupported = false;
 
   @override
   void initState() {
@@ -67,7 +67,7 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
     }();
   }
 
-  void submitScore({@required String key, @required int time}) async {
+  void submitScore({required String? key, required int time}) async {
     if (_isSupportedInternal()) {
       try {
         await playGames.invokeMethod(
@@ -81,7 +81,7 @@ class _PlayGamesContainerState extends State<PlayGamesContainer> {
     }
   }
 
-  void showLeaderboard({@required String key}) async {
+  void showLeaderboard({required String? key}) async {
     if (_isSupportedInternal()) {
       try {
         await playGames.invokeMethod(
@@ -111,9 +111,9 @@ class _InheritedStateContainer extends InheritedWidget {
   final _PlayGamesContainerState data;
 
   _InheritedStateContainer({
-    Key key,
-    @required this.data,
-    @required Widget child,
+    Key? key,
+    required this.data,
+    required Widget child,
   }) : super(key: key, child: child);
 
   @override

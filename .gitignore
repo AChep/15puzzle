@@ -58,3 +58,7 @@ android/gradle/wrapper/gradle-wrapper.jar
 *.keystore
 key.properties
 *.snap
+.fvm/
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+ios/Flutter/Generated.xcconfig
+ios/Runner/GeneratedPluginRegistrant.*

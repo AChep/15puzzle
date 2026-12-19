@@ -13,11 +13,11 @@ import 'package:flutter/widgets.dart';
 
 Widget createMoreBottomSheet(
   BuildContext context, {
-  @required Function(int) call,
+  required Function(int?) call,
 }) {
   final config = ConfigUiContainer.of(context);
 
-  Widget createBoard({int size}) => Center(
+  Widget createBoard({int? size}) => Center(
         child: Column(
           children: <Widget>[
             Container(
@@ -50,7 +50,7 @@ Widget createMoreBottomSheet(
                       return Semantics(
                         excludeSemantics: true,
                         child: BoardWidget(
-                          board: Board.createNormal(size),
+                          board: Board.createNormal(size!),
                           onTap: null,
                           showNumbers: false,
                           size: puzzleSize,
@@ -112,15 +112,11 @@ Widget createMoreBottomSheet(
         Expanded(
           child: Align(
             alignment: Alignment.centerRight,
-            child: OutlineButton(
-              shape: const RoundedRectangleBorder(
-                borderRadius:
-                    const BorderRadius.all(const Radius.circular(16.0)),
-              ),
+            child: OutlinedButton(
               onPressed: () {
                 // Cycle themes like this:
                 // Auto -> Dark -> Light -> Auto ...
-                bool shouldUseDarkTheme;
+                bool? shouldUseDarkTheme;
                 if (config.useDarkTheme == null) {
                   shouldUseDarkTheme = true;
                 } else if (config.useDarkTheme == true) {
@@ -168,8 +164,8 @@ Widget createMoreBottomSheet(
       secondary: const Icon(Icons.timer),
       subtitle: const Text('Reduce animations and switch controls to taps'),
       value: config.isSpeedRunModeEnabled,
-      onChanged: (bool value) {
-        var shouldEnableSpeedRun = !config.isSpeedRunModeEnabled;
+      onChanged: (bool? value) {
+        var shouldEnableSpeedRun = !config.isSpeedRunModeEnabled!;
         config.setSpeedRunModeEnabled(shouldEnableSpeedRun, save: true);
       },
     ),

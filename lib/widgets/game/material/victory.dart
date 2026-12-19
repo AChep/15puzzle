@@ -11,7 +11,7 @@ class GameVictoryDialog extends StatelessWidget {
   final String Function(int) timeFormatter;
 
   GameVictoryDialog({
-    @required this.result,
+    required this.result,
     this.timeFormatter: formatElapsedTime,
   });
 
@@ -19,7 +19,7 @@ class GameVictoryDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final timeFormatted = timeFormatter(result.time);
     final actions = <Widget>[
-      new FlatButton(
+      new TextButton(
         child: new Text("Share"),
         onPressed: () {
           Share.share("I have solved the Game of Fifteen's "
@@ -27,7 +27,7 @@ class GameVictoryDialog extends StatelessWidget {
               "with just ${result.steps} steps! Check it out: $URL_REPOSITORY");
         },
       ),
-      new FlatButton(
+      new TextButton(
         child: new Text("Close"),
         onPressed: () {
           Navigator.of(context).pop();
@@ -35,10 +35,10 @@ class GameVictoryDialog extends StatelessWidget {
       ),
     ];
 
-    if (PlayGamesContainer.of(context).isSupported) {
+    if (PlayGamesContainer.of(context).isSupported!) {
       actions.insert(
         0,
-        new FlatButton(
+        new TextButton(
           child: new Text("Leaderboard"),
           onPressed: () {
             final playGames = PlayGamesContainer.of(context);
@@ -76,8 +76,8 @@ class GameVictoryDialog extends StatelessWidget {
                   ),
                   Text(
                     timeFormatted,
-                    style: Theme.of(context).textTheme.headline3.copyWith(
-                          color: Theme.of(context).textTheme.bodyText1.color,
+                    style: Theme.of(context).textTheme.headline3!.copyWith(
+                          color: Theme.of(context).textTheme.bodyText1!.color,
                         ),
                   ),
                 ],
@@ -92,8 +92,8 @@ class GameVictoryDialog extends StatelessWidget {
                   ),
                   Text(
                     '${result.steps}',
-                    style: Theme.of(context).textTheme.headline3.copyWith(
-                          color: Theme.of(context).textTheme.bodyText1.color,
+                    style: Theme.of(context).textTheme.headline3!.copyWith(
+                          color: Theme.of(context).textTheme.bodyText1!.color,
                         ),
                   ),
                 ],

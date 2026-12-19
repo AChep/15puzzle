@@ -14,13 +14,13 @@ class GamePresenterWidget extends StatefulWidget {
 
   final Widget child;
 
-  final Function(Result) onSolve;
+  final Function(Result)? onSolve;
 
-  GamePresenterWidget({@required this.child, this.onSolve});
+  GamePresenterWidget({required this.child, this.onSolve});
 
   static GamePresenterWidgetState of(BuildContext context) {
     return context
-        .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()
+        .dependOnInheritedWidgetOfExactType<_InheritedStateContainer>()!
         .data;
   }
 
@@ -43,11 +43,11 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   final Game game = Game.instance;
 
-  Board board;
+  Board? board;
 
-  int steps;
+  int? steps;
 
-  int time;
+  int? time;
 
   @override
   void initState() {
@@ -75,10 +75,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       jsonMap = Map<String, dynamic>();
     }
 
-    int elapsedTime;
-    int time;
-    int steps;
-    Board board;
+    int? elapsedTime;
+    int? time;
+    int? steps;
+    Board? board;
 
     try {
       final deserializer = MapSerializeInput(map: jsonMap);
@@ -94,6 +94,8 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
         time == null ||
             time < 0 ||
             time > now ||
+            elapsedTime == null ||
+            elapsedTime < 0 ||
             time > 0 && elapsedTime > now - time ||
             // validate steps
             steps == null ||
@@ -108,6 +110,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       board = _createBoard(size);
     }
 
+    if (!mounted) return;
     setState(() {
       this.time = time;
       this.steps = steps;
@@ -133,7 +136,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
       time = now;
       steps = 0;
       board =
-          game.shuffle(game.hardest(board), amount: board.size * board.size);
+          game.shuffle(game.hardest(board!), amount: board!.size * board!.size);
     });
   }
 
@@ -146,33 +149,33 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   bool isPlaying() => time != TIME_STOPPED;
 
-  void resize(int size) {
+  void resize(int? size) {
     setState(() {
       time = TIME_STOPPED;
       steps = 0;
-      board = _createBoard(size);
+      board = _createBoard(size!);
     });
   }
 
-  void tap({@required Point<int> point}) {
+  void tap({required Point<int> point}) {
     assert(board != null);
     assert(point != null);
 
     setState(() {
-      board = game.tap(board, point: point);
+      board = game.tap(board!, point: point);
 
       if (isPlaying()) {
         // Increment the amount of steps.
-        steps = steps + 1;
+        steps = steps! + 1;
 
         // Stop if a user has solved the
         // board.
-        if (board.isSolved()) {
+        if (board!.isSolved()) {
           final now = DateTime.now().millisecondsSinceEpoch;
           final result = Result(
             steps: steps,
-            time: now - time,
-            size: board.size,
+            time: now - time!,
+            size: board!.size,
           );
 
           widget.onSolve?.call(result);
@@ -197,10 +200,10 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
       var boardFuture;
       if (isPlaying()) {
-        boardFuture =
-            game.shuffle(game.hardest(board), amount: board.size * board.size);
+        boardFuture = game.shuffle(game.hardest(board!),
+            amount: board!.size * board!.size);
       } else {
-        boardFuture = _createBoard(board.size);
+        boardFuture = _createBoard(board!.size);
       }
 
       time = timeFuture;
@@ -229,16 +232,14 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
     final serializer = MapSerializeOutput();
 
     if (board == null) {
-      // Clear the current state, loading this will recreate
-      // the board.
-      prefs.setString(_KEY_STATE, null);
+      // A background event may arrive while the game is loading.
       return;
     }
 
     // Write the delta of time, so user can not close the app, change
     // time and go back so easily.
     final now = DateTime.now().millisecondsSinceEpoch;
-    final elapsedTime = now - time;
+    final elapsedTime = now - time!;
 
     serializer.writeInt(elapsedTime);
     serializer.writeInt(time);
@@ -252,6 +253,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   @override
   Widget build(BuildContext context) {
+    if (board == null) return const SizedBox.shrink();
     return new _InheritedStateContainer(
       data: this,
       child: widget.child,
@@ -269,9 +271,9 @@ class _InheritedStateContainer extends InheritedWidget {
   final GamePresenterWidgetState data;
 
   _InheritedStateContainer({
-    Key key,
-    @required this.data,
-    @required Widget child,
+    Key? key,
+    required this.data,
+    required Widget child,
   }) : super(key: key, child: child);
 
   @override

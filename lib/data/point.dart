@@ -17,8 +17,8 @@ class PointDeserializableFactory extends DeserializableHelper<Point<int>> {
 
   @override
   Point<int> deserialize(SerializeInput input) {
-    final x = input.readInt();
-    final y = input.readInt();
+    final x = input.readInt()!;
+    final y = input.readInt()!;
     return Point(x, y);
   }
 }
