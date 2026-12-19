@@ -1,1 +1,12 @@
-15puzzle-release*
+.gradle/
+.kotlin/
+local.properties
+gradle/wrapper/gradle-wrapper.jar
+gradlew
+gradlew.bat
+GeneratedPluginRegistrant.java
+app/15puzzle-release.properties
+*.jks
+*.keystore
+.cxx/
+key.properties

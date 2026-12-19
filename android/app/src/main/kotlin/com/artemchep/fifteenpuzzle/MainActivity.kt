@@ -1,21 +1,27 @@
 package com.artemchep.fifteenpuzzle
 
-import android.os.Bundle
-import com.artemchep.flutter.gpg.PlayGamesPlugin
-import com.artemchep.flutter.registerWith
-
-import io.flutter.app.FlutterActivity
-import io.flutter.plugins.GeneratedPluginRegistrant
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var gamesChannel: MethodChannel? = null
+    private var games: PlayGamesHandler? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        GeneratedPluginRegistrant.registerWith(this)
-
-        // Register my very own
-        // flutter plugins.
-        registerWith(this)
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        games = PlayGamesHandler(this)
+        gamesChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.artemchep.flutter/google_play_games",
+        ).apply { setMethodCallHandler(games) }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        gamesChannel?.setMethodCallHandler(null)
+        gamesChannel = null
+        games?.close()
+        games = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
 }
