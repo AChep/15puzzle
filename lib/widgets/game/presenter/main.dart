@@ -1,11 +1,10 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:fifteenpuzzle/data/legacy.dart';
 import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/data/result.dart';
 import 'package:fifteenpuzzle/domain/game.dart';
-import 'package:fifteenpuzzle/utils/serializable.dart';
+import 'package:fifteenpuzzle/data/snapshot.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,7 +33,7 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   static const _keyState = 'state';
 
-  final Game game = Game.instance;
+  final Game game = Game();
 
   Board? board;
 
@@ -55,58 +54,21 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
   }
 
   void _loadState() async {
-    dynamic jsonMap;
+    Snapshot? saved;
     try {
       final prefs = await SharedPreferences.getInstance();
-
-      final plainText = decodeLegacyState(prefs.getString(_keyState) ?? '');
-      jsonMap = json.decode(plainText);
+      final value = prefs.getString(_keyState);
+      if (value != null) {
+        saved = readLegacy(value, DateTime.now().millisecondsSinceEpoch);
+      }
     } on Exception {
-      jsonMap = <String, dynamic>{};
+      // Start a new board if the old snapshot is incomplete.
     }
-
-    int? elapsedTime;
-    int? time;
-    int? steps;
-    Board? board;
-
-    try {
-      final deserializer = MapSerializeInput(map: jsonMap);
-      const boardFactory = BoardDeserializableFactory();
-      elapsedTime = deserializer.readInt();
-      time = deserializer.readInt();
-      steps = deserializer.readInt();
-      board = deserializer.readDeserializable(boardFactory);
-    } catch (_) {
-      board = null;
-    }
-
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if ( // validate time
-    time == null ||
-        time < 0 ||
-        time > now ||
-        elapsedTime == null ||
-        elapsedTime < 0 ||
-        time > 0 && elapsedTime > now - time ||
-        // validate steps
-        steps == null ||
-        steps < 0 ||
-        // validate board
-        board == null) {
-      time = timeStopped;
-      steps = 0;
-      // Initialize empty board with a classic
-      // pattern.
-      const size = 4;
-      board = _createBoard(size);
-    }
-
     if (!mounted) return;
     setState(() {
-      this.time = time;
-      this.steps = steps;
-      this.board = board;
+      time = saved?.startedAt ?? 0;
+      steps = saved?.steps ?? 0;
+      board = saved?.board ?? _createBoard(4);
     });
   }
 
@@ -226,26 +188,12 @@ class GamePresenterWidgetState extends State<GamePresenterWidget>
 
   void _saveState() async {
     final prefs = await SharedPreferences.getInstance();
-    final serializer = MapSerializeOutput();
-
-    if (board == null) {
-      // A background event may arrive while the game is loading.
-      return;
-    }
-
-    // Write the delta of time, so user can not close the app, change
-    // time and go back so easily.
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final elapsedTime = now - time!;
-
-    serializer.writeInt(elapsedTime);
-    serializer.writeInt(time);
-    serializer.writeInt(steps);
-    serializer.writeSerializable(board);
-
-    final plainText = serializer.toJsonString();
-    final encryptedText = encodeLegacyState(plainText);
-    prefs.setString(_keyState, encryptedText);
+    if (board == null) return;
+    final game = Snapshot(board!, startedAt: time!, steps: steps!);
+    await prefs.setString(
+      _keyState,
+      writeLegacy(game, DateTime.now().millisecondsSinceEpoch),
+    );
   }
 
   @override

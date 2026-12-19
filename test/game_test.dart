@@ -19,7 +19,27 @@ void checkLayout(int size, List<int> tiles) {
 }
 
 void main() {
-  final game = Game.instance;
+  final game = Game(random: Random(42));
+  test('seeded starts are repeatable and invalid inputs are safe', () {
+    final start = Board.createNormal(4);
+    expect(
+      Game(random: Random(3)).start(start).tiles,
+      Game(random: Random(3)).start(start).tiles,
+    );
+    expect(() => start.chips.clear(), throwsUnsupportedError);
+    expect(() => start.tiles.clear(), throwsUnsupportedError);
+    for (final point in [start.blank, const Point(-1, 3), const Point(3, 4)]) {
+      expect(game.tap(start, point: point), same(start));
+    }
+    expect(
+      () => Board.fromTiles(3, [2, 1, 3, 4, 5, 6, 7, 8, 0]),
+      throwsFormatException,
+    );
+    expect(
+      () => Board.fromTiles(3, [1, 1, 3, 4, 5, 6, 7, 8, 0]),
+      throwsFormatException,
+    );
+  });
   final layouts = {
     3: startingPositions3X3,
     4: startingPositions4X4,

@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/data/chip.dart';
-import 'package:fifteenpuzzle/domain/game.dart';
 import 'package:fifteenpuzzle/widgets/game/chip.dart';
 import 'package:material_ui/material_ui.dart' hide Chip;
 
@@ -571,8 +570,6 @@ class _BoardWidgetState extends State<BoardWidget>
       return;
     }
 
-    final game = Game.instance;
-
     // Calculate the range of possible movement of
     // a touched chip.
     final aPointInt = activeChip.currentPoint;
@@ -581,7 +578,7 @@ class _BoardWidgetState extends State<BoardWidget>
       aPointInt.y.toDouble(),
     );
     final aPointScaled = aPoint * chipWidgetSize;
-    final bPointInt = game.findChipPositionAfterTap(board, point: aPointInt);
+    final bPointInt = board.destination(aPointInt);
     final bPoint = Point<double>(
       bPointInt.x.toDouble(),
       bPointInt.y.toDouble(),
@@ -599,20 +596,12 @@ class _BoardWidgetState extends State<BoardWidget>
     }
 
     // Find the dependent on this movement chips.
-    final group =
-        (game.findChips(board, point: activeChip.currentPoint).toList()
-              ..sort((a, b) {
-                final aDst = a.currentPoint.distanceTo(aPointInt);
-                final bDst = b.currentPoint.distanceTo(aPointInt);
-                return aDst.compareTo(bDst);
-              }))
-            .map(
-              (chip) =>
-                  chips!.firstWhere((c) => chip.currentPoint == c.currentPoint),
-            )
-            .toList();
+    final group = board
+        .slidingChips(aPointInt)
+        .map((chip) => chips![chip.number])
+        .toList();
+    if (group.isEmpty) return;
 
-    //
     // Create an update delegate
     //
 

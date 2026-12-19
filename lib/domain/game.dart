@@ -1,216 +1,53 @@
 import 'dart:math';
 
 import 'package:fifteenpuzzle/data/board.dart';
-import 'package:fifteenpuzzle/data/chip.dart';
 import 'package:fifteenpuzzle/domain/starting_positions.dart';
 
-abstract class Game {
-  static Game instance = _GameImpl();
+class Game {
+  Game({Random? random}) : _random = random ?? Random();
+  final Random _random;
 
-  Board hardest(Board board);
-
-  /// Randomly shuffles the chips on a board, for
-  /// a given amount of times.
-  Board shuffle(Board board, {int amount = 300});
-
-  Board tap(Board board, {required Point<int> point});
-
-  Point<int> findChipPositionAfterTap(Board board, {required Point<int> point});
-
-  /// Returns the chips that are free to move,
-  /// including a chip at the point.
-  Iterable<Chip> findChips(Board board, {required Point<int> point});
-}
-
-class _GameImpl implements Game {
-  @override
   Board hardest(Board board) {
-    List<List<int>> variants;
-
-    switch (board.size) {
-      case 3:
-        {
-          variants = startingPositions3X3;
-          break;
-        }
-      case 4:
-        {
-          variants = startingPositions4X4;
-          break;
-        }
-      case 5:
-        {
-          variants = startingPositions5X5;
-          break;
-        }
-      default:
-        {
-          return shuffle(board);
-        }
-    }
-
-    final variant = variants[Random().nextInt(variants.length)];
-
-    // Chips
-    final chips = List.of(board.chips, growable: false);
-    for (var i = 0; i < chips.length; i++) {
-      final pos = variant.indexOf(chips[i].number + 1);
-      final x = pos % board.size;
-      final y = pos ~/ board.size;
-
-      // Apply new position
-      chips[i] = chips[i].move(Point(x, y));
-    }
-
-    // Blank
-    final blankPos = variant.indexOf(0);
-    final blankX = blankPos % board.size;
-    final blankY = blankPos ~/ board.size;
-    final blank = Point(blankX, blankY);
-
-    return Board(board.size, chips, blank);
+    final choices = switch (board.size) {
+      3 => startingPositions3X3,
+      4 => startingPositions4X4,
+      5 => startingPositions5X5,
+      _ => throw ArgumentError.value(board.size),
+    };
+    return Board.fromTiles(
+      board.size,
+      choices[_random.nextInt(choices.length)],
+    );
   }
 
-  @override
+  Board start(Board board) =>
+      shuffle(hardest(board), amount: board.size * board.size);
+
+  /// Walk from a solvable board. As in v2, off-board attempts are skipped.
   Board shuffle(Board board, {int amount = 300}) {
-    final random = Random();
-
-    List<List<Chip?>> matrix = List.generate(board.size, (i) {
-      return List.generate(board.size, (j) {
-        return null;
-      });
-    });
-
-    for (var chip in board.chips) {
-      final pos = chip.currentPoint;
-      matrix[pos.x][pos.y] = chip;
+    final tiles = board.tiles.toList();
+    final size = board.size;
+    var blank = board.blank;
+    const directions = [Point(0, -1), Point(1, 0), Point(0, 1), Point(-1, 0)];
+    for (var i = 0; i < amount; i++) {
+      final next = blank + directions[_random.nextInt(directions.length)];
+      if (!board.contains(next)) continue;
+      tiles[blank.y * size + blank.x] = tiles[next.y * size + next.x];
+      blank = next;
     }
-
-    // Perform the shuffling
-    var blankX = board.blank.x;
-    var blankY = board.blank.y;
-    for (var n = 0; n < amount; n++) {
-      var x = blankX;
-      var y = blankY;
-      switch (random.nextInt(4)) {
-        case 0: // top
-          y--;
-          break;
-        case 1: // right
-          x++;
-          break;
-        case 2: // bottom
-          y++;
-          break;
-        case 3: // left
-          x--;
-          break;
-        default:
-          throw StateError("You have choosen an uknown direction.");
-      }
-
-      if (x < 0 || x >= board.size || y < 0 || y >= board.size) {
-        // We can not get out of the board.
-        continue;
-      }
-
-      matrix[blankX][blankY] = matrix[x][y];
-      matrix[x][y] = null;
-
-      blankX = x;
-      blankY = y;
-    }
-
-    // Apply new chips positions
-    final blank = Point(blankX, blankY);
-    final chips = List.of(board.chips, growable: false);
-    for (var x = 0; x < board.size; x++) {
-      for (var y = 0; y < board.size; y++) {
-        final chip = matrix[x][y];
-        if (chip != null) {
-          chips[chip.number] = chip.move(Point(x, y));
-        }
-      }
-    }
-
-    return Board(board.size, chips, blank);
+    tiles[blank.y * size + blank.x] = 0;
+    return Board.fromTiles(size, tiles);
   }
 
-  @override
   Board tap(Board board, {required Point<int> point}) {
-    final p = findChipPositionAfterTap(board, point: point);
-    if (p == point) {
-      return board;
+    final delta = board.destination(point) - point;
+    if (delta == const Point<int>(0, 0)) return board;
+    final tiles = board.tiles.toList();
+    tiles[point.y * board.size + point.x] = 0;
+    for (final chip in board.slidingChips(point)) {
+      final target = chip.currentPoint + delta;
+      tiles[target.y * board.size + target.x] = chip.number + 1;
     }
-
-    int dx = p.x - point.x;
-    int dy = p.y - point.y;
-
-    final blank = point;
-    final chips = List.of(board.chips, growable: false);
-    findChips(board, point: point).forEach((chip) {
-      chips[chip.number] = chip.move(chip.currentPoint + Point(dx, dy));
-    });
-
-    return Board(board.size, chips, blank);
-  }
-
-  @override
-  Point<int> findChipPositionAfterTap(
-    Board board, {
-    required Point<int> point,
-  }) {
-    int dx;
-    int dy;
-    if (point.x == board.blank.x) {
-      dx = 0;
-      dy = point.y > board.blank.y ? -1 : 1;
-    } else if (point.y == board.blank.y) {
-      dx = point.x > board.blank.x ? -1 : 1;
-      dy = 0;
-    } else {
-      return point;
-    }
-
-    return point + Point(dx, dy);
-  }
-
-  @override
-  Iterable<Chip> findChips(Board board, {required Point<int> point}) {
-    if (point.x == board.blank.x) {
-      int start;
-      int end;
-      if (point.y > board.blank.y) {
-        start = board.blank.y + 1;
-        end = point.y;
-      } else {
-        start = point.y;
-        end = board.blank.y - 1;
-      }
-
-      return board.chips.where((chip) {
-        final x = chip.currentPoint.x;
-        final y = chip.currentPoint.y;
-        return x == board.blank.x && y >= start && y <= end;
-      });
-    } else if (point.y == board.blank.y) {
-      int start;
-      int end;
-      if (point.x > board.blank.x) {
-        start = board.blank.x + 1;
-        end = point.x;
-      } else {
-        start = point.x;
-        end = board.blank.x - 1;
-      }
-
-      return board.chips.where((chip) {
-        final x = chip.currentPoint.x;
-        final y = chip.currentPoint.y;
-        return y == board.blank.y && x >= start && x <= end;
-      });
-    } else {
-      return Iterable.empty();
-    }
+    return Board.fromTiles(board.size, tiles);
   }
 }
