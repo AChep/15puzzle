@@ -33,11 +33,14 @@ class GameVictoryDialog extends StatelessWidget {
           try {
             final shared = await SharePlus.instance.share(
               ShareParams(
+                mailToFallbackEnabled: false,
                 sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
                 text: text,
               ),
             );
             if (shared.status != ShareResultStatus.unavailable) return;
+          } on UnsupportedError {
+            // Sharing is optional on this platform.
           } on Exception {
             // Some browsers and desktop environments lack a share target.
           }

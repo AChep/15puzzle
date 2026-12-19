@@ -3,19 +3,11 @@ import 'dart:math';
 import 'package:fifteenpuzzle/data/board.dart';
 import 'package:fifteenpuzzle/data/chip.dart';
 import 'package:fifteenpuzzle/widgets/game/chip.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:material_ui/material_ui.dart' hide Chip;
 
 class BoardWidget extends StatefulWidget {
-  final Board? board;
-
-  final double size;
-
-  final bool showNumbers;
-
-  final Function(Point<int>)? onTap;
-
-  final bool? isSpeedRunModeEnabled;
-
   const BoardWidget({
     super.key,
     required this.board,
@@ -25,759 +17,223 @@ class BoardWidget extends StatefulWidget {
     this.onTap,
   });
 
+  final Board board;
+  final double size;
+  final bool showNumbers;
+  final ValueChanged<Point<int>>? onTap;
+  final bool isSpeedRunModeEnabled;
+
   @override
   State<BoardWidget> createState() => _BoardWidgetState();
 }
 
+Offset _offset(Point<int> p) => Offset(p.x.toDouble(), p.y.toDouble());
+
 class _BoardWidgetState extends State<BoardWidget>
-    with TickerProviderStateMixin {
-  static const _animColorOverlayTag = "color_overlay";
-  static const _animColorBackgroundTag = "color_background";
-  static const _animMoveTag = "move";
-  static const _animScaleTag = "scale";
+    with SingleTickerProviderStateMixin {
+  static const _slide = Cubic(.175, .885, .32, 1.125);
+  late final _motion = AnimationController(vsync: this, value: 1);
+  List<Offset> _from = const [];
+  bool _reduceMotion = false;
+  _Drag? _drag;
 
-  static const num _animDurationMultiplierNormal = 1.0;
-  static const num _animDurationMultiplierSpeedRun = 0.6;
-
-  static const int _animDurationBlinkHalf = 200;
-  static const int _animDurationMove = 350;
-  static const int _animDurationColorBackground = 200;
-  static const int _animDurationColorOverlay = 1200;
-
-  static const double _kFriction = 0.015;
-
-  static final double _kDecelerationRate = log(0.78) / log(0.9);
-
-  static const double _initialVelocityPenetration = 3.065;
-
-  static double _decelerationForFriction(double friction) {
-    return friction * 61774.04968;
-  }
-
-  static double _flingDuration({
-    double friction = _kFriction,
-    required double velocity,
-  }) {
-    // See mPhysicalCoeff
-    final double scaledFriction = friction * _decelerationForFriction(0.84);
-
-    // See getSplineDeceleration().
-    final double deceleration = log(0.35 * velocity.abs() / scaledFriction);
-
-    return exp(deceleration / (_kDecelerationRate - 1.0));
-  }
-
-  static double _flingOffset({
-    double friction = _kFriction,
-    required double velocity,
-  }) {
-    var duration = _flingDuration(friction: friction, velocity: velocity);
-    return velocity * duration / _initialVelocityPenetration;
-  }
-
-  List<_Chip>? chips;
-
-  Function(double, double)? _onPanEndDelegate;
-
-  Function(double, double)? _onPanUpdateDelegate;
-
-  bool? _isSpeedRunModeEnabled;
-
-  /// Applies normal/speed run duration modifiers */
-  int _applyAnimationMultiplier(int duration) {
-    if (_isSpeedRunModeEnabled!) {
-      return (duration.toDouble() * _animDurationMultiplierSpeedRun).toInt();
-    } else {
-      return (duration.toDouble() * _animDurationMultiplierNormal).toInt();
-    }
-  }
+  double get _cell => widget.size / widget.board.size;
 
   @override
-  void initState() {
-    super.initState();
-    _isSpeedRunModeEnabled = widget.isSpeedRunModeEnabled;
-    _performSetBoard(newBoard: widget.board);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) _motion.value = 1;
   }
 
   @override
   void didUpdateWidget(BoardWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    setState(() {
-      _isSpeedRunModeEnabled = widget.isSpeedRunModeEnabled;
-    });
-    _performSetBoard(newBoard: widget.board, oldBoard: oldWidget.board);
+    final old = oldWidget.board;
+    if (old.size != widget.board.size) {
+      _drag = null;
+      _from = const [];
+      _motion.value = 1;
+    } else if (old != widget.board ||
+        (_drag != null &&
+            (oldWidget.size != widget.size ||
+                oldWidget.isSpeedRunModeEnabled !=
+                    widget.isSpeedRunModeEnabled))) {
+      _animateFrom(old);
+    }
   }
 
-  void _performSetPrevBoard() =>
-      _performSetBoard(newBoard: widget.board, oldBoard: widget.board);
-
-  void _performSetBoard({Board? newBoard, Board? oldBoard}) {
-    if (newBoard == null) {
-      setState(() {
-        // Dispose current animations. This is not necessary, but good
-        // to do.
-        chips?.forEach((chip) {
-          for (var controller in chip.animations.values) {
-            controller.dispose();
-          }
-        });
-
-        chips = null;
-      });
+  // Positions are in board cells, independent of window size. Capture the
+  // visible positions before interrupting a slide or releasing a drag.
+  void _animateFrom(Board board) {
+    final positions = [for (final chip in board.chips) _visual(chip).position];
+    _drag = null;
+    _from = positions;
+    if (_reduceMotion) {
+      _motion.value = 1;
       return;
     }
+    _motion.duration = Duration(
+      milliseconds: widget.isSpeedRunModeEnabled ? 210 : 350,
+    );
+    _motion.forward(from: 0);
+  }
 
-    final board = newBoard;
-    if (chips == null || board.chips.length != oldBoard!.chips.length) {
-      // The size of the board has been changed...
-      // rebuild everything!
-      setState(() {
-        final hueStep = 360 / board.chips.length;
-
-        void changeTo(int length) {
-          for (var i = 0; i < length; i++) {
-            final chip = board.chips[i];
-            final extra = chips![i];
-
-            final wasCurrentPoint = extra.currentPoint;
-            extra.touched = false;
-            extra.currentPoint = chip.currentPoint;
-            _onChipChangePosition(
-              chip,
-              wasCurrentPoint,
-              chip.currentPoint,
-              enableColorAnimation: false,
-            );
-
-            // Change the color of the chip.
-            final color = HSLColor.fromAHSL(
-              1,
-              hueStep * chip.number,
-              0.7,
-              0.5,
-            ).toColor();
-            _startColorBackgroundAnimation(
-              chip,
-              from: extra.backgroundColor,
-              to: color,
-            );
-          }
-        }
-
-        if (chips != null) {
-          if (chips!.length > board.chips.length) {
-            // Remove a few chips with a smooth animation.
-            chips = chips!.sublist(0, board.chips.length);
-            changeTo(board.chips.length);
-            return;
-          } else {
-            // chips length < new chips length
-            final delta = board.chips.length - chips!.length;
-            final newChips = List.generate(delta, (index) {
-              final chip = board.chips[chips!.length + index];
-              final x = chip.currentPoint.x / board.size;
-              final y = chip.currentPoint.y / board.size;
-              final scale = 0.0; // will be scaled by the animation
-              final color = HSLColor.fromAHSL(
-                1,
-                hueStep * chip.number,
-                0.7,
-                0.5,
-              ).toColor();
-              return _Chip(
-                x,
-                y,
-                chip.currentPoint,
-                scale: scale,
-                backgroundColor: color,
-              );
-            });
-
-            chips = chips! + newChips;
-
-            for (var i = oldBoard!.chips.length; i < board.chips.length; i++) {
-              _startAppearAnimation(board.chips[i]);
-            }
-
-            changeTo(oldBoard.chips.length);
-            return;
-          }
-        }
-
-        // Create our extras
-        chips = board.chips
-            .map((chip) {
-              final x = chip.currentPoint.x / board.size;
-              final y = chip.currentPoint.y / board.size;
-              final color = HSLColor.fromAHSL(
-                1,
-                hueStep * chip.number,
-                0.7,
-                0.5,
-              ).toColor();
-              return _Chip(x, y, chip.currentPoint, backgroundColor: color);
-            })
-            .toList(growable: false);
-      });
-      return;
+  ({Offset position, double scale}) _visual(Chip chip) {
+    final end = _offset(chip.currentPoint);
+    final drag = _drag;
+    if (drag != null && drag.tiles.contains(chip.number)) {
+      return (position: end + drag.direction * drag.progress, scale: 1);
     }
+    final t = _motion.value;
+    if (t == 1 || _from.isEmpty) return (position: end, scale: 1);
+    final start = _from[chip.number];
+    if (start.dx != end.dx && start.dy != end.dy) {
+      // A shuffle can teleport a tile between rows and columns.
+      return (position: t < .5 ? start : end, scale: cos(pi * t).abs());
+    }
+    return (position: Offset.lerp(start, end, _slide.transform(t))!, scale: 1);
+  }
 
-    for (var chip in board.chips) {
-      final extra = chips![chip.number];
-      if (extra.currentPoint != chip.currentPoint || extra.touched) {
-        // The chip has been moved somewhere...
-        // animate the change!
-        final wasTouched = extra.touched;
-        final wasCurrentPoint = extra.currentPoint;
-        extra.touched = false;
-        extra.currentPoint = chip.currentPoint;
-        _onChipChangePosition(
-          chip,
-          wasCurrentPoint,
-          chip.currentPoint,
-          enableColorAnimation: !wasTouched,
-        );
+  void _start(DragStartDetails details) {
+    if (_cell <= 0) return;
+    final board = widget.board;
+    final point = Point(
+      (details.localPosition.dx / _cell).floor(),
+      (details.localPosition.dy / _cell).floor(),
+    );
+    final group = board.slidingChips(point).map((c) => c.number).toSet();
+    if (group.isEmpty) return;
+    _drag = _Drag(point, _offset(board.destination(point) - point), group);
+  }
+
+  void _update(DragUpdateDetails details) {
+    final drag = _drag;
+    if (drag == null || _cell <= 0) return;
+    setState(() {
+      drag.progress = (drag.progress + drag.project(details.delta) / _cell)
+          .clamp(0.0, 1.0);
+    });
+  }
+
+  void _finish([DragEndDetails? details]) {
+    final drag = _drag;
+    if (drag == null) return;
+    if (details != null && _cell > 0) {
+      final velocity = drag.project(details.velocity.pixelsPerSecond);
+      if (drag.progress + _flingOffset(velocity) / _cell >= .5) {
+        widget.onTap?.call(drag.origin);
       }
     }
+    // Also return to the board if the gesture is canceled or rejected.
+    setState(() => _animateFrom(widget.board));
   }
 
-  // ---- Change the size of the board ----
-
-  void _startAppearAnimation(Chip chip) {
-    final duration = Duration(
-      milliseconds: _applyAnimationMultiplier(_animDurationBlinkHalf),
-    );
-    final curve = Curves.easeIn;
-
-    final controller = AnimationController(duration: duration, vsync: this);
-
-    final target = chips![chip.number];
-    final animation = CurvedAnimation(parent: controller, curve: curve);
-    animation.addListener(() {
-      final scale = cos(animation.value * 2.0 * pi) / 2.0 + 0.5;
-      setState(() {
-        target.scale = scale;
-      });
-    });
-
-    _addAnimation(chip, _animScaleTag, controller);
-    controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _animScaleTag),
-    );
-  }
-
-  void _startColorBackgroundAnimation(Chip chip, {Color? from, Color? to}) {
-    final duration = Duration(
-      milliseconds: _applyAnimationMultiplier(_animDurationColorBackground),
-    );
-    final curve = Curves.easeIn;
-
-    final controller = AnimationController(duration: duration, vsync: this);
-
-    final target = chips![chip.number];
-    final animation = CurvedAnimation(parent: controller, curve: curve);
-    animation.addListener(() {
-      final scale = cos(animation.value * 2.0 * pi) / 2.0 + 0.5;
-      final color = Color.alphaBlend(from!.withValues(alpha: 1.0 - scale), to!);
-      setState(() {
-        target.backgroundColor = color;
-      });
-    });
-
-    _addAnimation(chip, _animColorBackgroundTag, controller);
-    controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _animColorBackgroundTag),
-    );
-  }
-
-  // ---- Shuffle the chips ----
-
-  void _onChipChangePosition(
-    Chip chip,
-    Point<int> from,
-    Point<int> to, {
-    bool enableColorAnimation = true,
-  }) {
-    if (from.x != to.x && from.y != to.y) {
-      // Chip can not be physically moved this way, play
-      // the blink animation along with move animation.
-      _startBlinkAnimation(chip, to);
-    } else {
-      _startMoveAnimation(chip, to);
-    }
-
-    if (enableColorAnimation) _startColorOverlayAnimation(chip);
-  }
-
-  void _startMoveAnimation(Chip chip, Point<int> point) {
-    final controller = AnimationController(
-      duration: Duration(
-        milliseconds: _applyAnimationMultiplier(_animDurationMove),
-      ),
-      vsync: this,
-    );
-
-    final target = chips![chip.number];
-    final animation = CurvedAnimation(
-      parent: controller,
-      curve: const Cubic(0.175, 0.885, 0.32, 1.125),
-    );
-
-    final board = widget.board!;
-    final oldX = target.x * board.size;
-    final oldY = target.y * board.size;
-    animation.addListener(() {
-      // Calculate current point
-      // of the chip.
-      final x =
-          (oldX * (1.0 - animation.value) + point.x * animation.value) /
-          board.size;
-      final y =
-          (oldY * (1.0 - animation.value) + point.y * animation.value) /
-          board.size;
-
-      setState(() {
-        target.x = x;
-        target.y = y;
-      });
-    });
-
-    // Start and dispose the animation
-    // after its finish.
-    _addAnimation(chip, _animMoveTag, controller);
-    controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _animMoveTag),
-    );
-  }
-
-  void _startBlinkAnimation(Chip chip, Point<int> point) {
-    final duration = Duration(
-      milliseconds: _applyAnimationMultiplier(_animDurationBlinkHalf) * 2,
-    );
-    final curve = Curves.easeInOut;
-
-    void startScaleAnimation(Chip chip, Point<int> point) {
-      final controller = AnimationController(duration: duration, vsync: this);
-
-      final target = chips![chip.number];
-      final animation = CurvedAnimation(parent: controller, curve: curve);
-      animation.addListener(() {
-        final scale = cos(animation.value * 2.0 * pi) / 2.0 + 0.5;
-        setState(() {
-          target.scale = scale;
-        });
-      });
-
-      _addAnimation(chip, _animScaleTag, controller);
-      controller.forward().then<void>(
-        (_) => _disposeAnimation(chip, _animScaleTag),
-      );
-    }
-
-    void startMoveAnimation(Chip chip, Point<int> point) {
-      final controller = AnimationController(duration: duration, vsync: this);
-
-      final target = chips![chip.number];
-      final animation = CurvedAnimation(parent: controller, curve: curve);
-
-      final board = widget.board;
-      var wasHalfwayOrMore = false;
-      animation.addListener(() {
-        final isHalfwayOrMore = animation.value >= 0.5;
-        if (isHalfwayOrMore != wasHalfwayOrMore) {
-          wasHalfwayOrMore = isHalfwayOrMore;
-
-          final x = point.x.toDouble() / board!.size;
-          final y = point.y.toDouble() / board.size;
-          setState(() {
-            target.x = x;
-            target.y = y;
-          });
-        }
-      });
-
-      _addAnimation(chip, _animMoveTag, controller);
-      controller.forward().then<void>(
-        (_) => _disposeAnimation(chip, _animMoveTag),
-      );
-    }
-
-    startScaleAnimation(chip, point);
-    startMoveAnimation(chip, point);
-  }
-
-  void _startColorOverlayAnimation(Chip chip) {
-    final controller = AnimationController(
-      duration: Duration(
-        milliseconds: _applyAnimationMultiplier(_animDurationColorOverlay),
-      ),
-      vsync: this,
-    );
-
-    final target = chips![chip.number];
-    final animation = CurvedAnimation(
-      parent: controller,
-      curve: Curves.easeOut,
-    );
-    animation.addListener(() {
-      final opacity = sin(sqrt(animation.value) * pi) * 0.15;
-      setState(() {
-        target.overlayColor = Color.fromRGBO(255, 255, 255, opacity);
-      });
-    });
-
-    _addAnimation(chip, _animColorOverlayTag, controller);
-    controller.forward().then<void>(
-      (_) => _disposeAnimation(chip, _animColorOverlayTag),
-    );
-  }
-
-  void _addAnimation(Chip chip, String tag, AnimationController controller) {
-    final map = chips![chip.number].animations;
-
-    // Replace previous animation.
-    map[tag]?.dispose();
-    map[tag] = controller;
-  }
-
-  void _disposeAnimation(Chip chip, String tag) {
-    final map = chips![chip.number].animations;
-    map.remove(tag)?.dispose();
+  // Preserve the original fling distance and half-cell commit threshold.
+  static double _flingOffset(double velocity) {
+    if (velocity == 0) return 0;
+    const friction = .015 * .84 * 61774.04968;
+    final deceleration = log(.35 * velocity.abs() / friction);
+    final duration = exp(deceleration / (log(.78) / log(.9) - 1));
+    return velocity * duration / 3.065;
   }
 
   @override
   Widget build(BuildContext context) {
     final board = widget.board;
-    if (board == null) {
-      return SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: Center(child: Text('Empty board')),
-      );
-    }
-    final blank = _buildChipWidgetSkeleton(
-      x: board.blank.x.toDouble() / board.size.toDouble(),
-      y: board.blank.y.toDouble() / board.size.toDouble(),
-      scale: 1.0,
-      chip: (chipSize) => Semantics(
-        label: "",
-        child: Text("Blank space", style: TextStyle(color: Colors.transparent)),
-      ),
-    );
-    final chips = board.chips.map(_buildChipWidget).toList();
-    chips.add(blank);
-    final boardStack = Stack(children: chips);
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: widget.onTap != null
-          ? GestureDetector(
-              onPanStart: (DragStartDetails details) =>
-                  onPanStart(context, details),
-              onPanCancel: onPanCancel,
-              onPanUpdate: onPanUpdate,
-              onPanEnd: onPanEnd,
-              onTapDown: onTapDown,
-              child: boardStack,
-            )
-          : boardStack,
-    );
-  }
-
-  Widget _buildChipWidget(Chip chip) {
-    final board = widget.board!;
-    final extra = chips![chip.number];
-
-    // Calculate the distance between current absolute position
-    // and target position.
-    final dstHorizontal = extra.x * board.size - chip.targetPoint.x;
-    final dstVertical = extra.y * board.size - chip.targetPoint.y;
-    final dst = sqrt(pow(dstHorizontal, 2) + pow(dstVertical, 2));
-
-    // Calculate the colors.
-    final overlayColor = extra.overlayColor;
-    final backgroundColor = extra.backgroundColor!.withValues(
-      alpha: dst < 1 ? 1 - dst : 0,
-    );
-
-    return _buildChipWidgetSkeleton(
-      x: extra.x,
-      y: extra.y,
-      scale: extra.scale,
-      chip: (chipSize) => ChipWidget(
-        widget.showNumbers ? "${chip.number + 1}" : null,
-        overlayColor,
-        backgroundColor,
-        chipSize / 3,
-        size: widget.size,
-        onPressed: widget.onTap != null && !_isSpeedRunModeEnabled!
-            ? () {
-                widget.onTap!(chip.currentPoint);
-              }
-            : null,
+    final blank = board.blank;
+    final draggable = widget.onTap != null && !widget.isSpeedRunModeEnabled;
+    return SizedBox.square(
+      dimension: widget.size,
+      // A recognized pan can receive onPanEnd even on pointer cancellation.
+      child: Listener(
+        onPointerCancel: (_) => _finish(),
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          dragStartBehavior: DragStartBehavior.down,
+          onPanStart: draggable ? _start : null,
+          onPanUpdate: draggable ? _update : null,
+          onPanEnd: draggable ? _finish : null,
+          onPanCancel: draggable ? _finish : null,
+          child: AnimatedBuilder(
+            animation: _motion,
+            builder: (context, _) => Stack(
+              children: [
+                Positioned(
+                  left: blank.x * _cell,
+                  top: blank.y * _cell,
+                  width: _cell,
+                  height: _cell,
+                  child: Semantics(
+                    container: true,
+                    sortKey: _order(blank),
+                    label: 'Blank space, ${_location(blank)}',
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                for (final chip in board.chips) _tile(chip),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildChipWidgetSkeleton({
-    required double x,
-    required double y,
-    double? scale,
-    required Widget Function(double) chip,
-  }) {
-    final board = widget.board!;
-    final chipSize = widget.size / board.size;
+  String _location(Point<int> p) => 'row ${p.y + 1}, column ${p.x + 1}';
+  OrdinalSortKey _order(Point<int> p) =>
+      OrdinalSortKey((p.y * widget.board.size + p.x).toDouble());
+
+  Widget _tile(Chip chip) {
+    final visual = _visual(chip);
+    final point = chip.currentPoint;
+    final correct = point == chip.targetPoint;
+    final distance = (visual.position - _offset(chip.targetPoint)).distance;
+    final hue = 360 * chip.number / widget.board.chips.length;
+    final tint = HSLColor.fromAHSL(1 - min(1, distance), hue, .7, .5).toColor();
+    final onTap = widget.onTap;
+    void activate() => onTap?.call(point);
     return Positioned(
-      width: chipSize,
-      height: chipSize,
-      left: x * widget.size,
-      top: y * widget.size,
-      child: Transform.scale(scale: scale, child: chip(chipSize)),
+      key: ValueKey(chip.number),
+      width: _cell,
+      height: _cell,
+      left: visual.position.dx * _cell,
+      top: visual.position.dy * _cell,
+      child: Transform.scale(
+        scale: visual.scale,
+        child: Semantics(
+          container: true,
+          sortKey: _order(point),
+          excludeSemantics: true,
+          button: onTap != null,
+          label:
+              'Tile ${chip.number + 1}, ${_location(point)}${correct ? ', in place' : ''}',
+          onTap: onTap == null ? null : activate,
+          child: ChipWidget(
+            text: widget.showNumbers ? '${chip.number + 1}' : null,
+            tint: tint,
+            size: _cell,
+            speedRun: widget.isSpeedRunModeEnabled,
+            onPressed: onTap == null ? null : activate,
+          ),
+        ),
+      ),
     );
   }
 
-  void onTapDown(TapDownDetails details) {
-    final board = widget.board;
-
-    if (board == null || chips == null || !_isSpeedRunModeEnabled!) {
-      return;
-    }
-
-    _Chip? activeChip = _findActiveChip(details.globalPosition);
-    if (activeChip == null) {
-      return;
-    }
-
-    widget.onTap?.call(activeChip.currentPoint);
-  }
-
-  void onPanStart(BuildContext context, DragStartDetails details) {
-    final board = widget.board;
-
-    if (board == null || chips == null || _isSpeedRunModeEnabled!) {
-      _onPanUpdateDelegate = null;
-      _onPanEndDelegate = null;
-      return;
-    }
-
-    final boardWidgetSize = widget.size;
-    final chipWidgetSize = boardWidgetSize / board.size;
-
-    _Chip? activeChip = _findActiveChip(details.globalPosition);
-    if (activeChip == null) {
-      _onPanUpdateDelegate = null;
-      _onPanEndDelegate = null;
-      return;
-    }
-
-    // Calculate the range of possible movement of
-    // a touched chip.
-    final aPointInt = activeChip.currentPoint;
-    final aPoint = Point<double>(
-      aPointInt.x.toDouble(),
-      aPointInt.y.toDouble(),
-    );
-    final aPointScaled = aPoint * chipWidgetSize;
-    final bPointInt = board.destination(aPointInt);
-    final bPoint = Point<double>(
-      bPointInt.x.toDouble(),
-      bPointInt.y.toDouble(),
-    );
-    final bPointScaled = bPoint * chipWidgetSize;
-
-    Point<double> fromPointScaled;
-    Point<double> toPointScaled;
-    if (aPoint.x > bPoint.x || aPoint.y > bPoint.y) {
-      fromPointScaled = bPointScaled;
-      toPointScaled = aPointScaled;
-    } else {
-      fromPointScaled = aPointScaled;
-      toPointScaled = bPointScaled;
-    }
-
-    // Find the dependent on this movement chips.
-    final group = board
-        .slidingChips(aPointInt)
-        .map((chip) => chips![chip.number])
-        .toList();
-    if (group.isEmpty) return;
-
-    // Create an update delegate
-    //
-
-    _onPanUpdateDelegate = (double dx, double dy) {
-      final x =
-          max(
-            min(activeChip.x * boardWidgetSize + dx, toPointScaled.x),
-            fromPointScaled.x,
-          ) /
-          boardWidgetSize;
-      final y =
-          max(
-            min(activeChip.y * boardWidgetSize + dy, toPointScaled.y),
-            fromPointScaled.y,
-          ) /
-          boardWidgetSize;
-
-      setState(() {
-        activeChip.x = x;
-        activeChip.y = y;
-
-        activeChip.touched = true;
-        activeChip.animations.remove(_animMoveTag)?.dispose();
-
-        for (int i = 1; i < group.length; i++) {
-          final _Chip prev = group[i - 1];
-          final _Chip next = group[i];
-
-          if (prev.currentPoint.x != next.currentPoint.x) {
-            var dx = chipWidgetSize - (next.x - prev.x).abs() * boardWidgetSize;
-            if (dx > 0) {
-              if (next.currentPoint.x > prev.currentPoint.x) {
-                next.x = (next.x * boardWidgetSize + dx) / boardWidgetSize;
-              } else {
-                next.x = (next.x * boardWidgetSize - dx) / boardWidgetSize;
-              }
-
-              next.touched = true;
-              next.animations.remove(_animMoveTag)?.dispose();
-            }
-          } else {
-            var dy = chipWidgetSize - (next.y - prev.y).abs() * boardWidgetSize;
-            if (dy > 0) {
-              if (next.currentPoint.y > prev.currentPoint.y) {
-                next.y = (next.y * boardWidgetSize + dy) / boardWidgetSize;
-              } else {
-                next.y = (next.y * boardWidgetSize - dy) / boardWidgetSize;
-              }
-
-              next.touched = true;
-              next.animations.remove(_animMoveTag)?.dispose();
-            }
-          }
-        }
-      });
-    };
-
-    //
-    // Create an end delegate
-    //
-
-    _onPanEndDelegate = (double vx, double vy) {
-      final offsetX = _flingOffset(velocity: vx);
-      final offsetY = _flingOffset(velocity: vy);
-      final x =
-          max(
-            min(activeChip.x * boardWidgetSize + offsetX, toPointScaled.x),
-            fromPointScaled.x,
-          ) /
-          boardWidgetSize;
-      final y =
-          max(
-            min(activeChip.y * boardWidgetSize + offsetY, toPointScaled.y),
-            fromPointScaled.y,
-          ) /
-          boardWidgetSize;
-
-      // Convert this gesture into a single tap
-      // and clean-up delegates.
-      final newTouchChipPoint = Point(
-        (x * board.size).round(),
-        (y * board.size).round(),
-      );
-
-      if (newTouchChipPoint != activeChip.currentPoint) {
-        widget.onTap!(activeChip.currentPoint);
-      } else if (group.length >= 2) {
-        final nextToTouchChip = group[1];
-        final nextToTouchChipPoint = Point(
-          (nextToTouchChip.x * board.size).round(),
-          (nextToTouchChip.y * board.size).round(),
-        );
-
-        if (nextToTouchChipPoint != nextToTouchChip.currentPoint) {
-          widget.onTap!(nextToTouchChip.currentPoint);
-        } else {
-          _performSetPrevBoard();
-        }
-      } else {
-        _performSetPrevBoard();
-      }
-
-      // Clean-up delegates
-      _onPanEndDelegate = null;
-      _onPanUpdateDelegate = null;
-    };
-  }
-
-  _Chip? _findActiveChip(Offset globalPosition) {
-    final board = widget.board!;
-    final boardWidgetSize = widget.size;
-    final chipWidgetSize = boardWidgetSize / board.size;
-
-    final RenderBox box = context.findRenderObject() as RenderBox;
-    final localPos = box.globalToLocal(globalPosition);
-    final touchX = localPos.dx;
-    final touchY = localPos.dy;
-
-    for (_Chip chip in chips!) {
-      if (chip.x * boardWidgetSize <= touchX &&
-          chip.x * boardWidgetSize + chipWidgetSize >= touchX &&
-          chip.y * boardWidgetSize <= touchY &&
-          chip.y * boardWidgetSize + chipWidgetSize >= touchY) {
-        return chip;
-      }
-    }
-
-    return null;
-  }
-
-  void onPanCancel() {
-    if (_onPanEndDelegate == null && _onPanUpdateDelegate == null) {
-      return;
-    }
-
-    _onPanEndDelegate = null;
-    _onPanUpdateDelegate = null;
-
-    _performSetPrevBoard();
-  }
-
-  void onPanUpdate(DragUpdateDetails details) {
-    _onPanUpdateDelegate?.call(details.delta.dx, details.delta.dy);
-  }
-
-  void onPanEnd(DragEndDetails details) {
-    _onPanEndDelegate?.call(
-      details.velocity.pixelsPerSecond.dx,
-      details.velocity.pixelsPerSecond.dy,
-    );
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
   }
 }
 
-class _Chip {
-  double x = 0;
-  double y = 0;
-
-  bool touched = false;
-
-  /// Current X and Y scale of the chip, used for a
-  /// blink animation.
-  double scale = 1;
-
-  Color? backgroundColor = Colors.white.withValues(alpha: 0.0);
-
-  Color overlayColor = Colors.white.withValues(alpha: 0.0);
-
-  Map<String, AnimationController> animations = {};
-
-  Point<int> currentPoint;
-
-  _Chip(
-    this.x,
-    this.y,
-    this.currentPoint, {
-    this.scale = 1,
-    this.backgroundColor,
-  });
+class _Drag {
+  _Drag(this.origin, this.direction, this.tiles);
+  final Point<int> origin;
+  final Offset direction;
+  final Set<int> tiles;
+  double progress = 0;
+  double project(Offset delta) =>
+      delta.dx * direction.dx + delta.dy * direction.dy;
 }

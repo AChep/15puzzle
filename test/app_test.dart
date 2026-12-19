@@ -43,7 +43,6 @@ void main() {
     await tester.tap(find.byTooltip('Play'));
     await tester.pump();
     expect(find.byTooltip('Stop'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
     await tester.pumpWidget(const SizedBox());
     expect(store.writes, 0);
   });

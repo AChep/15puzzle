@@ -1,65 +1,64 @@
-import 'package:material_ui/material_ui.dart' hide Chip;
+import 'package:material_ui/material_ui.dart';
 
 class ChipWidget extends StatelessWidget {
-  final String? text;
-
-  final Function? onPressed;
-
-  final Color overlayColor;
-
-  final Color backgroundColor;
-
-  final double fontSize;
-
-  final double size;
-
-  const ChipWidget(
-    this.text,
-    this.overlayColor,
-    this.backgroundColor,
-    this.fontSize, {
+  const ChipWidget({
     super.key,
-    required this.onPressed,
+    required this.text,
+    required this.tint,
     required this.size,
+    required this.speedRun,
+    required this.onPressed,
   });
+
+  final String? text;
+  final VoidCallback? onPressed;
+  final Color tint;
+  final double size;
+  final bool speedRun;
 
   @override
   Widget build(BuildContext context) {
-    final isCompact = size < 150;
-
+    final compact = size < 48;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(isCompact ? 4.0 : 8.0)),
+      borderRadius: BorderRadius.circular(compact ? 4 : 8),
     );
-
-    var color = Theme.of(context).cardColor;
-    color = Color.alphaBlend(backgroundColor, color);
-    color = Color.alphaBlend(overlayColor, color);
-
-    return Semantics(
-      label: "",
-      child: Padding(
-        padding: EdgeInsets.all(isCompact ? 2.0 : 4.0),
-        child: Material(
-          shape: shape,
-          color: color,
-          elevation: 1,
-          child: InkWell(
-            onTap: onPressed as void Function()?,
-            customBorder: shape,
-            child: text != null
-                ? Center(
-                    child: Text(
-                      text!,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: fontSize,
-                      ),
+    final color = Color.alphaBlend(tint, Theme.of(context).cardColor);
+    final foreground = color.computeLuminance() > .179
+        ? Colors.black
+        : Colors.white;
+    final face = Padding(
+      padding: EdgeInsets.all(compact ? 2 : 4),
+      child: Material(
+        shape: shape,
+        color: color,
+        elevation: 1,
+        surfaceTintColor: Colors.transparent,
+        child: text == null
+            ? null
+            : Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text!,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: size / 3,
+                      color: foreground,
                     ),
-                  )
-                : null,
-          ),
-        ),
+                  ),
+                ),
+              ),
       ),
     );
+    final press = onPressed;
+    if (press == null) return face;
+    if (speedRun) {
+      return Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => press(),
+        child: face,
+      );
+    }
+    return InkWell(onTap: press, customBorder: shape, child: face);
   }
 }
