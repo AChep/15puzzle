@@ -36,13 +36,14 @@ class PlayGames {
     return null;
   }
 
-  Future<bool> submit(Result result) =>
-      _invoke('submitScore', result.size, score: result.time);
+  Future<bool> submit(Result result) => result.eligibleForRanking
+      ? _invoke('submitScore', result.size, score: result.time)
+      : Future.value(false);
   Future<bool> show(int size) => _invoke('showLeaderboard', size);
 
   Future<bool> _invoke(String method, int size, {int? score}) async {
     final id = _ids[size];
-    if (id == null || (score != null && score < 0)) return false;
+    if (id == null || (score != null && score <= 0)) return false;
     try {
       await _channel.invokeMethod<void>(method, {'id': id, 'score': ?score});
       return true;

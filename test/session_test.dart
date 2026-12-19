@@ -39,6 +39,7 @@ void main() {
       final result = session.tap(Point(size - 1, size - 1));
       expect(session.value.board.isSolved(), isTrue);
       expect(session.value.playing, isFalse);
+      expect(result?.eligibleForRanking, timed ? false : null);
       expect(result?.steps, timed ? 9 : null);
       expect(result?.time, timed ? 13345 : null);
       expect(session.tap(Point(0, size - 1)), isNull);

@@ -15,11 +15,15 @@ class GameSession extends ValueNotifier<Snapshot> {
     : _game = game ?? Game();
 
   final Game _game;
+  // Restored boards and timestamps come from editable local preferences.
+  // Only a new shuffle in this process starts a ranked run.
+  bool _startedHere = false;
   final int Function() now;
 
   int get elapsed => value.playing ? max(0, now() - value.startedAt) : 0;
 
   void play() {
+    _startedHere = true;
     value = Snapshot(_game.start(value.board), startedAt: now());
   }
 
@@ -41,7 +45,13 @@ class GameSession extends ValueNotifier<Snapshot> {
     // v2 counts every tile tap, including a tile outside the blank's row/column.
     final steps = current.steps + 1;
     if (board.isSolved()) {
-      final result = Result(size: board.size, steps: steps, time: elapsed);
+      final time = elapsed;
+      final result = Result(
+        size: board.size,
+        steps: steps,
+        time: time,
+        eligibleForRanking: _startedHere && time > 0,
+      );
       value = Snapshot(board);
       return result;
     }

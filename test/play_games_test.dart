@@ -42,7 +42,14 @@ void main() {
       5: 'CgkI25T8-IoFEAIQBw',
     }.entries) {
       expect(
-        await games.submit(Result(size: entry.key, steps: 15, time: 12345)),
+        await games.submit(
+          Result(
+            eligibleForRanking: true,
+            size: entry.key,
+            steps: 15,
+            time: 12345,
+          ),
+        ),
         isTrue,
       );
       expect(calls.last.method, 'submitScore');
@@ -55,6 +62,34 @@ void main() {
     expect(calls, hasLength(7));
   });
 
+  test(
+    'restored and nonpositive scores never reach the native channel',
+    () async {
+      final games = (await PlayGames.connect(
+        flavor: 'playstore',
+        channel: channel,
+      ))!;
+      expect(
+        await games.submit(
+          const Result(
+            eligibleForRanking: false,
+            size: 4,
+            steps: 8,
+            time: 12345,
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        await games.submit(
+          const Result(eligibleForRanking: true, size: 4, steps: 8, time: 0),
+        ),
+        isFalse,
+      );
+      expect(calls, hasLength(1));
+    },
+  );
+
   test('offline, canceled and detached channels are recoverable', () async {
     final games = (await PlayGames.connect(
       flavor: 'playstore',
@@ -65,7 +100,9 @@ void main() {
       (call) async => throw PlatformException(code: 'offline'),
     );
     expect(
-      await games.submit(const Result(size: 4, steps: 2, time: 900)),
+      await games.submit(
+        const Result(eligibleForRanking: true, size: 4, steps: 2, time: 900),
+      ),
       isFalse,
     );
     expect(await games.show(4), isFalse);

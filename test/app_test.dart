@@ -33,6 +33,21 @@ void main() {
     expect(store.writes, 0);
   });
 
+  testWidgets('unreadable preferences leave offline play available', (
+    tester,
+  ) async {
+    final store = _SlowStore();
+    await tester.pumpWidget(app.FifteenApp(store: store));
+    store.loading.completeError(StateError('storage denied'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pump();
+    expect(find.byTooltip('Stop'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpWidget(const SizedBox());
+    expect(store.writes, 0);
+  });
+
   setUp(
     () => SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty(),

@@ -50,7 +50,8 @@ class _FifteenAppState extends State<FifteenApp> with WidgetsBindingObserver {
     try {
       data = await widget.store.load(widget.now());
       _canSave = true;
-    } on Exception {
+    } catch (error) {
+      debugPrint('Could not load game: ${error.runtimeType}');
       // Avoid overwriting inaccessible data with defaults.
       data = defaults();
     }
