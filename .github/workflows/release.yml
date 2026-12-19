@@ -1,0 +1,175 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    if: github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a new protected version tag on the default branch
+        env:
+          PROTECTED: ${{ github.ref_protected }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PROTECTED" == true ]] || { echo "Protect v* tags before releasing."; exit 1; }
+          git merge-base --is-ancestor HEAD "origin/$DEFAULT_BRANCH"
+          version=$(awk '$1 == "version:" {print $2}' pubspec.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[1-9][0-9]*$ ]]
+          [[ "$GITHUB_REF_NAME" == "v${version%+*}" ]] || { echo "Tag does not match pubspec.yaml."; exit 1; }
+          [[ "$(git rev-parse "$GITHUB_REF^{commit}")" == "$(git rev-parse HEAD)" ]]
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
+            echo "A release already exists for $GITHUB_REF_NAME."
+            exit 1
+          fi
+
+  check:
+    needs: validate
+    uses: ./.github/workflows/check.yml
+    with:
+      stage-release: true
+
+  # Never repeat a signing or publishing operation on a workflow rerun.
+  sign:
+    if: github.run_attempt == 1
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    environment: android-signing
+    steps:
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-play
+      - name: Sign the checked bundle without running project code or writing key files
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PROPS_B64: ${{ secrets.KEYSTORE_PROPS_B64 }}
+          UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+        run: |
+          cat > "$RUNNER_TEMP/Sign.java" <<'JAVA'
+          import java.io.*;
+          import java.nio.file.*;
+          import java.security.*;
+          import java.util.*;
+          import java.util.zip.*;
+          import jdk.security.jarsigner.JarSigner;
+
+          class Sign {
+              static InputStream secret(String name) throws IOException {
+                  var bytes = Base64.getMimeDecoder().decode(System.getenv(name));
+                  return new GZIPInputStream(new ByteArrayInputStream(bytes));
+              }
+
+              public static void main(String[] args) throws Exception {
+                  var props = new Properties();
+                  props.load(new InputStreamReader(secret("KEYSTORE_PROPS_B64"), java.nio.charset.StandardCharsets.UTF_8));
+                  var store = KeyStore.getInstance("JKS");
+                  // The historical property names are inverted in android/app/build.gradle.kts.
+                  store.load(secret("KEYSTORE_B64"), props.getProperty("password_key").toCharArray());
+                  var password = new KeyStore.PasswordProtection(props.getProperty("password_store").toCharArray());
+                  var entry = (KeyStore.PrivateKeyEntry) store.getEntry(props.getProperty("key_alias"), password);
+                  var digest = MessageDigest.getInstance("SHA-256").digest(entry.getCertificate().getEncoded());
+                  var expected = System.getenv("UPLOAD_CERT_SHA256").replace(":", "").strip();
+                  if (!HexFormat.of().formatHex(digest).equalsIgnoreCase(expected)) {
+                      throw new SecurityException("The certificate differs from the Play upload certificate");
+                  }
+                  try (var input = new ZipFile(args[0]); var output = Files.newOutputStream(Path.of(args[1]))) {
+                      new JarSigner.Builder(entry).build().sign(input, output);
+                  }
+              }
+          }
+          JAVA
+          java "$RUNNER_TEMP/Sign.java" app-playstore-release.aab "15puzzle-android-$GITHUB_REF_NAME.aab"
+          jarsigner -verify "15puzzle-android-$GITHUB_REF_NAME.aab"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-play
+          path: 15puzzle-android-${{ github.ref_name }}.aab
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  play:
+    if: github.run_attempt == 1
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {}
+    environment: google-play-internal
+    steps:
+      - &download-signed
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-play
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT }}
+          packageName: com.artemchep.fifteenpuzzle
+          releaseFiles: 15puzzle-android-${{ github.ref_name }}.aab
+          track: internal
+          status: completed
+
+  github-release:
+    if: github.run_attempt == 1
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    environment: github-release
+    steps:
+      - *download-signed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+      - name: Package the same files deployed to Pages
+        run: |
+          mkdir web
+          tar -xf artifact.tar -C web
+          test -s web/index.html
+          zip -qr "15puzzle-web-$GITHUB_REF_NAME.zip" web
+      - name: Publish the tagged assets and generated release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            "15puzzle-web-$GITHUB_REF_NAME.zip" "15puzzle-android-$GITHUB_REF_NAME.aab"
+
+  pages:
+    if: github.run_attempt == 1
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

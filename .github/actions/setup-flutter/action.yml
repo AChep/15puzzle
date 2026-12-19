@@ -1,0 +1,11 @@
+name: Set up Flutter
+description: Install the SDK pinned by FVM and resolve the locked application dependencies.
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      with:
+        flutter-version-file: .fvmrc
+        cache: true
+    - run: flutter pub get --enforce-lockfile
+      shell: bash

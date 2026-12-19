@@ -4,22 +4,153 @@ on:
     branches: [master, 'modernization/**']
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      stage-release:
+        description: Stage the verified bundles for the release jobs in this run.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - uses: ./.github/actions/setup-flutter
+      - run: dart format --output=none --set-exit-if-changed lib test integration_test
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
+
+  android:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-android
+      - uses: ./.github/actions/setup-flutter
+      - name: Build and inspect both Android flavors
+        run: |
+          for flavor in opensource playstore; do
+            flutter build apk --debug --no-pub --flavor "$flavor"
+            apk="build/app/outputs/flutter-apk/app-$flavor-debug.apk"
+            "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > "$RUNNER_TEMP/$flavor.xml"
+          done
+          for entry in com.android.vending.BILLING com.google.android.gms.games.APP_ID; do
+            grep -Fq "android:name=\"$entry\"" "$RUNNER_TEMP/playstore.xml"
+            if grep -Fq "android:name=\"$entry\"" "$RUNNER_TEMP/opensource.xml"; then
+              echo "Unexpected $entry in the open-source APK"
+              exit 1
+            fi
+          done
+      - name: Build the unsigned Play bundle with shrinking enabled
+        env:
+          VERIFICATION_URL: ${{ inputs.stage-release && vars.PURCHASE_VERIFICATION_URL || '' }}
+        run: |
+          # Let Flutter regenerate the release registrant without dev-only plugins.
+          flutter build appbundle --release --flavor playstore \
+            --dart-define="PURCHASE_VERIFICATION_URL=$VERIFICATION_URL"
+          git diff --exit-code -- pubspec.lock
+          test -s build/app/outputs/bundle/playstoreRelease/app-playstore-release.aab
+      - if: inputs.stage-release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-play
+          path: build/app/outputs/bundle/playstoreRelease/app-playstore-release.aab
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  web:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-flutter
+      - name: Check the GitHub Pages bundle
+        run: |
+          flutter build web --release --no-web-resources-cdn --base-href /15puzzle/
+          git diff --exit-code -- pubspec.lock
+          grep -Fq '<base href="/15puzzle/">' build/web/index.html
+          test -s build/web/flutter_bootstrap.js
+          test -s build/web/version.json
+      - name: Test the release in an isolated Chrome profile
+        run: |
+          npm --prefix tool/web ci --ignore-scripts
+          CHROME_EXECUTABLE="$(command -v google-chrome)" npm --prefix tool/web test
+      - if: inputs.stage-release
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: build/web
+          retention-days: 7
+
+  linux:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-flutter
+      - name: Install desktop build and test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
+            libgl1-mesa-dri xvfb xauth dbus-daemon squashfs-tools
+      - name: Run the Linux integration suite
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a dbus-run-session -- flutter test --no-pub -d linux integration_test
+      - run: |
+          flutter build linux --release
+          git diff --exit-code -- pubspec.lock
+      - name: Pack the same release bundle as a strictly confined Snap
+        id: snapcraft
+        uses: canonical/craft-actions/snapcraft/pack@88a0380ce7249ee4d7fc8afa3008b1f7d096f369 # v1.1.2
+        with:
+          channel: 9.x/stable
+      - name: Check Snap contents
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snaps }}
+        run: |
+          root="$RUNNER_TEMP/snap-root"
+          unsquashfs -no-progress -d "$root" "$SNAP_FILE"
+          grep -Fxq 'confinement: strict' "$root/meta/snap.yaml"
+          test -x "$root/fifteenpuzzle"
+          test -s "$root/lib/libapp.so"
+          test -s "$root/data/icudtl.dat"
+
+  apple:
+    needs: test
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-flutter
+      - name: Run the macOS host tests
+        run: |
+          flutter build macos --debug --config-only
+          xcodebuild test -quiet -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Debug -destination 'platform=macOS' -parallel-testing-enabled NO
+      - run: flutter build macos --release
+      - name: Run the iOS host tests on an installed iPhone simulator
+        run: |
+          flutter build ios --simulator --debug --config-only
+          udid="$(xcrun simctl list devices available --json | \
+            jq -er '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')"
+          xcodebuild test -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Debug -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO
+      - run: |
+          flutter build ios --release --no-codesign
+          git diff --exit-code -- pubspec.lock

@@ -1,0 +1,11 @@
+{
+  "name": "fifteenpuzzle-web-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node smoke.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
