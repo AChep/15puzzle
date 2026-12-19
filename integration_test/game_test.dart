@@ -10,8 +10,21 @@ void main() {
   testWidgets('resize, move, reset and restore through the platform store', (
     tester,
   ) async {
-    app.main();
-    await tester.pumpAndSettle();
+    Future<void> launch() async {
+      app.main();
+      // Real platform I/O can complete after the first idle frame.
+      for (
+        var i = 0;
+        i < 100 && find.byType(BoardWidget).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(BoardWidget), findsOneWidget);
+      await tester.pumpAndSettle();
+    }
+
+    await launch();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('5x5'));
@@ -28,14 +41,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(board().board.isSolved(), isTrue);
     await tester.tap(find.byTooltip('Play'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byTooltip('Stop'));
     await tester.pumpAndSettle();
     final tiles = board().board.tiles;
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
-    app.main();
-    await tester.pumpAndSettle();
+    await launch();
     expect(board().board.tiles, tiles);
   });
 }
